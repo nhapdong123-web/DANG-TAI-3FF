@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <title>App Đăng Tài & Biển Số Xe</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root { --bg:#f1f5f9; --card:#fff; --primary:#2563eb; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --ok:#16a34a; --err:#dc2626; --warn:#b45309; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
@@ -29,10 +28,11 @@
     .crop-stage { margin-top:10px; display:none; position:relative; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#0f172a; touch-action:none; user-select:none; }
     .crop-stage img { display:block; width:100%; max-height:340px; object-fit:contain; margin:0 auto; }
     .crop-box { position:absolute; border:2px solid #38bdf8; box-shadow:0 0 0 9999px rgba(15,23,42,0.52); cursor:move; }
-    .crop-handle { position:absolute; width:18px; height:18px; background:#38bdf8; border:2px solid #fff; border-radius:50%; right:-9px; bottom:-9px; cursor:nwse-resize; }
-    .crop-hint { font-size:0.78rem; color:var(--muted); margin-top:6px; display:none; }
+    .crop-handle { position:absolute; width:20px; height:20px; background:#38bdf8; border:2px solid #fff; border-radius:50%; right:-10px; bottom:-10px; cursor:nwse-resize; }
+    .crop-toolbar { display:none; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center; }
+    .crop-hint { font-size:0.78rem; color:var(--muted); flex:1; }
     .progress-wrap { margin-top:8px; height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden; display:none; }
-    .progress-bar { height:100%; width:0%; background:var(--primary); transition:width 0.15s; }
+    .progress-bar { height:100%; width:0%; background:var(--primary); transition:width 0.2s; }
     .status { margin-top:8px; font-size:0.88rem; font-weight:500; min-height:1.2em; }
     .ok { color:var(--ok); } .err { color:var(--err); } .warn { color:var(--warn); }
     .toolbar { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
@@ -65,13 +65,13 @@
       </div>
       <div class="row">
         <input type="url" id="scriptUrlInput" placeholder="Dán link Web App (https://script.google.com/macros/s/.../exec)" />
-        <button class="btn btn-outline" onclick="saveScriptUrl()">Lưu link</button>
+        <button class="btn btn-outline" type="button" onclick="saveScriptUrl()">Lưu link</button>
       </div>
     </div>
 
     <div class="card">
       <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
-      <button class="btn btn-outline btn-full" style="padding:12px;" onclick="document.getElementById('cameraInput').click()">
+      <button class="btn btn-outline btn-full" style="padding:12px;" type="button" onclick="document.getElementById('cameraInput').click()">
         📷 Chụp / chọn ảnh biển số xe
       </button>
 
@@ -81,13 +81,17 @@
           <div class="crop-handle" id="cropHandle"></div>
         </div>
       </div>
-      <div class="crop-hint" id="cropHint">Kéo khung xanh vào đúng biển số (kéo góc tròn để phóng/thu) rồi bấm Quét biển số.</div>
+
+      <div class="crop-toolbar" id="cropToolbar">
+        <span class="crop-hint">Kéo khung xanh sát vào biển số (kéo góc tròn để phóng/thu) rồi bấm Quét biển số.</span>
+        <button class="btn btn-outline" type="button" onclick="rotateImage90()">Xoay 90°</button>
+      </div>
 
       <div class="progress-wrap" id="ocrProgressWrap"><div class="progress-bar" id="ocrProgressBar"></div></div>
 
       <div class="row gap">
         <input type="text" id="plateInput" class="plate" placeholder="Biển số xe (VD: 95L1-018.19)" autocomplete="off" />
-        <button class="btn btn-outline" id="ocrBtn" onclick="runOCR()">Quét biển số</button>
+        <button class="btn btn-outline" id="ocrBtn" type="button" onclick="runOCR()">Quét biển số</button>
       </div>
 
       <div class="grid2 gap">
@@ -106,7 +110,7 @@
         <input type="text" id="noteInput" placeholder="Ghi chú (tài xế, SO, tình trạng...)" />
       </div>
 
-      <button class="btn btn-primary btn-full gap" id="saveBtn" onclick="submitRecord()">
+      <button class="btn btn-primary btn-full gap" id="saveBtn" type="button" onclick="submitRecord()">
         Đăng tài &amp; Lưu lên Drive/Sheets
       </button>
       <div class="status" id="statusText"></div>
@@ -128,9 +132,9 @@
           <option value="3FM">3FM</option>
           <option value="ABA">ABA</option>
         </select>
-        <button class="btn btn-outline" onclick="resetFilters()">Đặt lại</button>
-        <button class="btn btn-outline" onclick="loadList()">Làm mới</button>
-        <button class="btn btn-outline" onclick="exportCSV()">Xuất CSV</button>
+        <button class="btn btn-outline" type="button" onclick="resetFilters()">Đặt lại</button>
+        <button class="btn btn-outline" type="button" onclick="loadList()">Làm mới</button>
+        <button class="btn btn-outline" type="button" onclick="exportCSV()">Xuất CSV</button>
       </div>
       <div class="list" id="recordList"><div class="empty">Đang kết nối Google Sheets...</div></div>
     </div>
@@ -142,12 +146,11 @@
     const THUMB_LIMIT = 3;
 
     let uploadBase64 = '';
+    let ocrSourceUrl = '';
     let sourceImgEl = null;
     let allItems = [];
     let isScanning = false;
-
-    // Tọa độ crop chuẩn hóa (0..1) theo vùng ảnh hiển thị
-    let cropNorm = { x: 0.18, y: 0.25, w: 0.64, h: 0.35 };
+    let cropNorm = { x: 0.12, y: 0.18, w: 0.76, h: 0.45 };
     let dragState = null;
 
     const getScriptUrl = () => (localStorage.getItem(STORAGE_KEY) || DEFAULT_SCRIPT_URL || '').trim();
@@ -174,19 +177,38 @@
       const file = e.target.files[0];
       if (!file) return;
       uploadBase64 = await compressImage(file, 900, 0.68);
+      ocrSourceUrl = await compressImage(file, 1400, 0.85);
+      loadPreviewFromDataUrl(ocrSourceUrl, true);
+    });
+
+    function loadPreviewFromDataUrl(dataUrl, autoScan) {
       const img = new Image();
       img.onload = async () => {
         sourceImgEl = img;
         const preview = document.getElementById('previewImg');
-        preview.src = uploadBase64;
+        preview.src = dataUrl;
         document.getElementById('cropStage').style.display = 'block';
-        document.getElementById('cropHint').style.display = 'block';
-        cropNorm = { x: 0.15, y: 0.22, w: 0.7, h: 0.38 };
+        document.getElementById('cropToolbar').style.display = 'flex';
+        cropNorm = { x: 0.12, y: 0.18, w: 0.76, h: 0.45 };
         requestAnimationFrame(syncCropBox);
-        await runOCR();
+        if (autoScan) await runOCR();
       };
-      img.src = uploadBase64;
-    });
+      img.src = dataUrl;
+    }
+
+    function rotateImage90() {
+      if (!sourceImgEl) return;
+      const c = document.createElement('canvas');
+      c.width = sourceImgEl.naturalHeight;
+      c.height = sourceImgEl.naturalWidth;
+      const ctx = c.getContext('2d');
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(sourceImgEl, -sourceImgEl.naturalWidth / 2, -sourceImgEl.naturalHeight / 2);
+      ocrSourceUrl = c.toDataURL('image/jpeg', 0.85);
+      uploadBase64 = c.toDataURL('image/jpeg', 0.68);
+      loadPreviewFromDataUrl(ocrSourceUrl, false);
+    }
 
     function getDisplayedImageRect() {
       const stage = document.getElementById('cropStage');
@@ -273,72 +295,26 @@
       });
     }
 
-    function buildPreprocessedCrop(threshold, targetW = 1000) {
+    function getCroppedJpeg(maxW = 1000, quality = 0.85) {
       const sx = Math.max(0, Math.round(cropNorm.x * sourceImgEl.naturalWidth));
       const sy = Math.max(0, Math.round(cropNorm.y * sourceImgEl.naturalHeight));
       const sw = Math.max(40, Math.round(cropNorm.w * sourceImgEl.naturalWidth));
       const sh = Math.max(24, Math.round(cropNorm.h * sourceImgEl.naturalHeight));
+      const scale = Math.min(1, maxW / sw);
 
-      const scale = targetW / sw;
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(sw * scale);
       canvas.height = Math.round(sh * scale);
       const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(sourceImgEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-
-      if (threshold !== null) {
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const d = imgData.data;
-        for (let i = 0; i < d.length; i += 4) {
-          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          const v = gray >= threshold ? 255 : 0;
-          d[i] = d[i + 1] = d[i + 2] = v;
-        }
-        ctx.putImageData(imgData, 0, 0);
-      }
-      return canvas.toDataURL('image/png');
-    }
-
-    function normalizeVNPlate(rawText) {
-      const upper = String(rawText || '').toUpperCase();
-      const lines = upper
-        .split(/\r?\n/)
-        .map((s) => s.replace(/[^A-Z0-9]/g, ''))
-        .filter(Boolean);
-
-      const fixSeries = (s) => s
-        .replace(/0/g, 'O')
-        .replace(/1/g, 'I');
-
-      if (lines.length >= 2) {
-        const topRaw = lines[0].replace(/[^A-Z0-9]/g, '');
-        const botRaw = lines.slice(1).join('').replace(/\D/g, '');
-        const mTop = topRaw.match(/^(\d{2})([A-Z0-9]{1,2}\d?)$/);
-        if (mTop && botRaw.length >= 4) {
-          const series = fixSeries(mTop[2]);
-          const num = botRaw.slice(0, 5);
-          return num.length === 5
-            ? `${mTop[1]}${series}-${num.slice(0, 3)}.${num.slice(3)}`
-            : `${mTop[1]}${series}-${num}`;
-        }
-      }
-
-      const compact = upper.replace(/[^A-Z0-9]/g, '');
-      const m = compact.match(/(\d{2})([A-Z]{1,2}\d?)(\d{4,5})/);
-      if (m) {
-        const num = m[3];
-        return num.length === 5
-          ? `${m[1]}${m[2]}-${num.slice(0, 3)}.${num.slice(3)}`
-          : `${m[1]}${m[2]}-${num}`;
-      }
-      return '';
+      return canvas.toDataURL('image/jpeg', quality);
     }
 
     async function runOCR() {
+      const url = getScriptUrl();
       if (!sourceImgEl) return setStatus('Hãy chụp hoặc chọn ảnh trước.', 'warn');
-      if (isScanning || typeof Tesseract === 'undefined') return;
+      if (!url) return setStatus('Chưa lưu link Apps Script.', 'err');
+      if (isScanning) return;
       isScanning = true;
 
       const btn = document.getElementById('ocrBtn');
@@ -346,42 +322,33 @@
       const bar = document.getElementById('ocrProgressBar');
       btn.disabled = true;
       wrap.style.display = 'block';
-      setStatus('Đang xử lý khung biển số & quét OCR...', '');
-
-      const passes = [
-        { img: buildPreprocessedCrop(150), psm: '6' },
-        { img: buildPreprocessedCrop(125), psm: '6' },
-        { img: buildPreprocessedCrop(null), psm: '6' }
-      ];
+      bar.style.width = '45%';
+      setStatus('Đang gửi vùng biển số tới Gemini Flash...', '');
 
       try {
-        let best = '';
-        for (let i = 0; i < passes.length; i++) {
-          bar.style.width = Math.round(((i + 0.5) / passes.length) * 100) + '%';
-          const res = await Tesseract.recognize(passes[i].img, 'eng', {
-            tessedit_pageseg_mode: passes[i].psm,
-            tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-          });
-          const plate = normalizeVNPlate(res.data && res.data.text);
-          if (plate) {
-            best = plate;
-            break;
-          }
-        }
+        const croppedDataUrl = getCroppedJpeg(1000, 0.85);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'ocr', imageBase64: croppedDataUrl })
+        });
+        const data = await res.json();
+        bar.style.width = '100%';
 
-        if (best) {
-          document.getElementById('plateInput').value = best;
-          setStatus(`Gợi ý: ${best} — kiểm tra lại rồi bấm Đăng tài.`, 'ok');
+        if (!data.ok) throw new Error(data.error || 'OCR thất bại');
+        const plate = String(data.plate || data.text || '').trim().toUpperCase();
+        if (plate) {
+          document.getElementById('plateInput').value = plate;
+          setStatus(`Đã đọc: ${plate} — kiểm tra lại rồi bấm Đăng tài.`, 'ok');
         } else {
-          setStatus('Chưa đọc rõ biển số, hãy kéo khung sát biển hơn hoặc nhập tay.', 'warn');
+          setStatus('Chưa đọc rõ biển số, nhập tay rồi bấm Đăng tài.', 'warn');
         }
       } catch (err) {
         setStatus('Lỗi OCR: ' + err.message, 'err');
       } finally {
         isScanning = false;
         btn.disabled = false;
-        bar.style.width = '100%';
-        setTimeout(() => { wrap.style.display = 'none'; bar.style.width = '0%'; }, 500);
+        setTimeout(() => { wrap.style.display = 'none'; bar.style.width = '0%'; }, 400);
       }
     }
 
@@ -409,8 +376,9 @@
         document.getElementById('noteInput').value = '';
         document.getElementById('cameraInput').value = '';
         document.getElementById('cropStage').style.display = 'none';
-        document.getElementById('cropHint').style.display = 'none';
+        document.getElementById('cropToolbar').style.display = 'none';
         uploadBase64 = '';
+        ocrSourceUrl = '';
         sourceImgEl = null;
 
         if (data.item) {
@@ -487,7 +455,7 @@
               ${it.note ? `<div class="n">${escapeHtml(it.note)}</div>` : ''}
             </div>
             <div class="actions">
-              <button class="link-btn" onclick="copyText('${escapeHtml(it.plate)}')">Copy</button>
+              <button class="link-btn" type="button" onclick="copyText('${escapeHtml(it.plate)}')">Copy</button>
               ${it.viewUrl ? `<a class="link-btn" href="${escapeHtml(it.viewUrl)}" target="_blank">Xem ảnh</a>` : ''}
               ${it.downloadUrl ? `<a class="link-btn" href="${escapeHtml(it.downloadUrl)}" target="_blank">Tải ảnh</a>` : ''}
             </div>
