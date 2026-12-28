@@ -26,10 +26,13 @@
     input, select { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:0.96rem; background:#fff; }
     input.plate { text-transform:uppercase; font-weight:700; letter-spacing:0.06em; }
     .gap { margin-top:8px; }
-    .preview-box { margin-top:10px; display:none; text-align:center; }
-    .preview-box img { max-width:100%; max-height:230px; border-radius:10px; border:1px solid var(--border); }
+    .crop-stage { margin-top:10px; display:none; position:relative; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#0f172a; touch-action:none; user-select:none; }
+    .crop-stage img { display:block; width:100%; max-height:340px; object-fit:contain; margin:0 auto; }
+    .crop-box { position:absolute; border:2px solid #38bdf8; box-shadow:0 0 0 9999px rgba(15,23,42,0.52); cursor:move; }
+    .crop-handle { position:absolute; width:18px; height:18px; background:#38bdf8; border:2px solid #fff; border-radius:50%; right:-9px; bottom:-9px; cursor:nwse-resize; }
+    .crop-hint { font-size:0.78rem; color:var(--muted); margin-top:6px; display:none; }
     .progress-wrap { margin-top:8px; height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden; display:none; }
-    .progress-bar { height:100%; width:0%; background:var(--primary); }
+    .progress-bar { height:100%; width:0%; background:var(--primary); transition:width 0.15s; }
     .status { margin-top:8px; font-size:0.88rem; font-weight:500; min-height:1.2em; }
     .ok { color:var(--ok); } .err { color:var(--err); } .warn { color:var(--warn); }
     .toolbar { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
@@ -37,7 +40,7 @@
     .toolbar select { width:auto; min-width:120px; padding:9px 10px; font-size:0.9rem; }
     .list { display:grid; gap:10px; }
     .item { display:flex; gap:12px; align-items:center; border:1px solid var(--border); border-radius:10px; padding:10px; }
-    .thumb { width:80px; height:58px; object-fit:cover; border-radius:8px; background:#e2e8f0; flex-shrink:0; cursor:pointer; }
+    .thumb { width:80px; height:58px; object-fit:cover; border-radius:8px; background:#e2e8f0; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.72rem; color:var(--muted); }
     .info { flex:1; min-width:0; }
     .info .p { font-weight:700; font-size:1rem; }
     .info .t, .info .n { font-size:0.83rem; color:var(--muted); margin-top:2px; }
@@ -71,12 +74,20 @@
       <button class="btn btn-outline btn-full" style="padding:12px;" onclick="document.getElementById('cameraInput').click()">
         📷 Chụp / chọn ảnh biển số xe
       </button>
-      <div class="preview-box" id="previewBox"><img id="previewImg" alt="Ảnh biển số" /></div>
+
+      <div class="crop-stage" id="cropStage">
+        <img id="previewImg" alt="Ảnh biển số" />
+        <div class="crop-box" id="cropBox">
+          <div class="crop-handle" id="cropHandle"></div>
+        </div>
+      </div>
+      <div class="crop-hint" id="cropHint">Kéo khung xanh vào đúng biển số (kéo góc tròn để phóng/thu) rồi bấm Quét biển số.</div>
+
       <div class="progress-wrap" id="ocrProgressWrap"><div class="progress-bar" id="ocrProgressBar"></div></div>
 
       <div class="row gap">
-        <input type="text" id="plateInput" class="plate" placeholder="Biển số xe (VD: 51D-123.45)" autocomplete="off" />
-        <button class="btn btn-outline" onclick="runOCR()">Quét lại</button>
+        <input type="text" id="plateInput" class="plate" placeholder="Biển số xe (VD: 95L1-018.19)" autocomplete="off" />
+        <button class="btn btn-outline" id="ocrBtn" onclick="runOCR()">Quét biển số</button>
       </div>
 
       <div class="grid2 gap">
@@ -128,9 +139,16 @@
   <script>
     const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcABsWgjWSbJGYpo8oWS_NAyUebUrvOvkjdbLcPzhzQvcOtofXWmIlXqBpLrRgiIM0/exec';
     const STORAGE_KEY = 'dang_tai_apps_script_url_v1';
-    let currentBase64 = '';
+    const THUMB_LIMIT = 3;
+
+    let uploadBase64 = '';
+    let sourceImgEl = null;
     let allItems = [];
     let isScanning = false;
+
+    // Tọa độ crop chuẩn hóa (0..1) theo vùng ảnh hiển thị
+    let cropNorm = { x: 0.18, y: 0.25, w: 0.64, h: 0.35 };
+    let dragState = null;
 
     const getScriptUrl = () => (localStorage.getItem(STORAGE_KEY) || DEFAULT_SCRIPT_URL || '').trim();
 
@@ -155,11 +173,84 @@
     document.getElementById('cameraInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      currentBase64 = await compressImage(file, 1280, 0.8);
-      document.getElementById('previewImg').src = currentBase64;
-      document.getElementById('previewBox').style.display = 'block';
-      await runOCR();
+      uploadBase64 = await compressImage(file, 900, 0.68);
+      const img = new Image();
+      img.onload = async () => {
+        sourceImgEl = img;
+        const preview = document.getElementById('previewImg');
+        preview.src = uploadBase64;
+        document.getElementById('cropStage').style.display = 'block';
+        document.getElementById('cropHint').style.display = 'block';
+        cropNorm = { x: 0.15, y: 0.22, w: 0.7, h: 0.38 };
+        requestAnimationFrame(syncCropBox);
+        await runOCR();
+      };
+      img.src = uploadBase64;
     });
+
+    function getDisplayedImageRect() {
+      const stage = document.getElementById('cropStage');
+      const img = document.getElementById('previewImg');
+      const stageRect = stage.getBoundingClientRect();
+      const natRatio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+      const boxRatio = stageRect.width / Math.max(1, stageRect.height);
+
+      let drawW = stageRect.width, drawH = stageRect.height, offX = 0, offY = 0;
+      if (natRatio > boxRatio) {
+        drawH = stageRect.width / natRatio;
+        offY = (stageRect.height - drawH) / 2;
+      } else {
+        drawW = stageRect.height * natRatio;
+        offX = (stageRect.width - drawW) / 2;
+      }
+      return { offX, offY, drawW, drawH };
+    }
+
+    function syncCropBox() {
+      const box = document.getElementById('cropBox');
+      if (!sourceImgEl || document.getElementById('cropStage').style.display === 'none') return;
+      const r = getDisplayedImageRect();
+      box.style.left = (r.offX + cropNorm.x * r.drawW) + 'px';
+      box.style.top = (r.offY + cropNorm.y * r.drawH) + 'px';
+      box.style.width = (cropNorm.w * r.drawW) + 'px';
+      box.style.height = (cropNorm.h * r.drawH) + 'px';
+    }
+
+    window.addEventListener('resize', syncCropBox);
+
+    document.getElementById('cropStage').addEventListener('pointerdown', (e) => {
+      if (!sourceImgEl) return;
+      const isHandle = e.target.id === 'cropHandle';
+      const box = document.getElementById('cropBox');
+      if (!isHandle && e.target !== box) return;
+      e.preventDefault();
+      const r = getDisplayedImageRect();
+      dragState = {
+        mode: isHandle ? 'resize' : 'move',
+        startX: e.clientX,
+        startY: e.clientY,
+        startCrop: { ...cropNorm },
+        r
+      };
+      document.getElementById('cropStage').setPointerCapture(e.pointerId);
+    });
+
+    document.getElementById('cropStage').addEventListener('pointermove', (e) => {
+      if (!dragState) return;
+      const dx = (e.clientX - dragState.startX) / Math.max(1, dragState.r.drawW);
+      const dy = (e.clientY - dragState.startY) / Math.max(1, dragState.r.drawH);
+      const s = dragState.startCrop;
+      if (dragState.mode === 'move') {
+        cropNorm.x = Math.min(Math.max(0, s.x + dx), 1 - s.w);
+        cropNorm.y = Math.min(Math.max(0, s.y + dy), 1 - s.h);
+      } else {
+        cropNorm.w = Math.min(Math.max(0.18, s.w + dx), 1 - s.x);
+        cropNorm.h = Math.min(Math.max(0.12, s.h + dy), 1 - s.y);
+      }
+      syncCropBox();
+    });
+
+    document.getElementById('cropStage').addEventListener('pointerup', () => { dragState = null; });
 
     function compressImage(file, maxWidth, quality) {
       return new Promise((resolve, reject) => {
@@ -182,40 +273,115 @@
       });
     }
 
-    function normalizePlate(raw) {
-      const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9.-]/g, '');
-      const m = cleaned.match(/\d{2}[A-Z]{1,2}\d?[-.]?\d{3,5}(?:\.\d{2})?/);
-      return m ? m[0] : cleaned.slice(0, 12);
+    function buildPreprocessedCrop(threshold, targetW = 1000) {
+      const sx = Math.max(0, Math.round(cropNorm.x * sourceImgEl.naturalWidth));
+      const sy = Math.max(0, Math.round(cropNorm.y * sourceImgEl.naturalHeight));
+      const sw = Math.max(40, Math.round(cropNorm.w * sourceImgEl.naturalWidth));
+      const sh = Math.max(24, Math.round(cropNorm.h * sourceImgEl.naturalHeight));
+
+      const scale = targetW / sw;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(sw * scale);
+      canvas.height = Math.round(sh * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sourceImgEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+      if (threshold !== null) {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const v = gray >= threshold ? 255 : 0;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+      return canvas.toDataURL('image/png');
+    }
+
+    function normalizeVNPlate(rawText) {
+      const upper = String(rawText || '').toUpperCase();
+      const lines = upper
+        .split(/\r?\n/)
+        .map((s) => s.replace(/[^A-Z0-9]/g, ''))
+        .filter(Boolean);
+
+      const fixSeries = (s) => s
+        .replace(/0/g, 'O')
+        .replace(/1/g, 'I');
+
+      if (lines.length >= 2) {
+        const topRaw = lines[0].replace(/[^A-Z0-9]/g, '');
+        const botRaw = lines.slice(1).join('').replace(/\D/g, '');
+        const mTop = topRaw.match(/^(\d{2})([A-Z0-9]{1,2}\d?)$/);
+        if (mTop && botRaw.length >= 4) {
+          const series = fixSeries(mTop[2]);
+          const num = botRaw.slice(0, 5);
+          return num.length === 5
+            ? `${mTop[1]}${series}-${num.slice(0, 3)}.${num.slice(3)}`
+            : `${mTop[1]}${series}-${num}`;
+        }
+      }
+
+      const compact = upper.replace(/[^A-Z0-9]/g, '');
+      const m = compact.match(/(\d{2})([A-Z]{1,2}\d?)(\d{4,5})/);
+      if (m) {
+        const num = m[3];
+        return num.length === 5
+          ? `${m[1]}${m[2]}-${num.slice(0, 3)}.${num.slice(3)}`
+          : `${m[1]}${m[2]}-${num}`;
+      }
+      return '';
     }
 
     async function runOCR() {
-      if (!currentBase64) return setStatus('Hãy chụp hoặc chọn ảnh trước.', 'warn');
+      if (!sourceImgEl) return setStatus('Hãy chụp hoặc chọn ảnh trước.', 'warn');
       if (isScanning || typeof Tesseract === 'undefined') return;
       isScanning = true;
+
+      const btn = document.getElementById('ocrBtn');
       const wrap = document.getElementById('ocrProgressWrap');
       const bar = document.getElementById('ocrProgressBar');
+      btn.disabled = true;
       wrap.style.display = 'block';
-      setStatus('Đang tự đọc biển số...', '');
+      setStatus('Đang xử lý khung biển số & quét OCR...', '');
+
+      const passes = [
+        { img: buildPreprocessedCrop(150), psm: '6' },
+        { img: buildPreprocessedCrop(125), psm: '6' },
+        { img: buildPreprocessedCrop(null), psm: '6' }
+      ];
+
       try {
-        const res = await Tesseract.recognize(currentBase64, 'eng', {
-          logger: (m) => {
-            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-              bar.style.width = Math.round(m.progress * 100) + '%';
-            }
+        let best = '';
+        for (let i = 0; i < passes.length; i++) {
+          bar.style.width = Math.round(((i + 0.5) / passes.length) * 100) + '%';
+          const res = await Tesseract.recognize(passes[i].img, 'eng', {
+            tessedit_pageseg_mode: passes[i].psm,
+            tessedit_char_whitelist: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+          });
+          const plate = normalizeVNPlate(res.data && res.data.text);
+          if (plate) {
+            best = plate;
+            break;
           }
-        });
-        const detected = normalizePlate(res.data && res.data.text);
-        if (detected) {
-          document.getElementById('plateInput').value = detected;
-          setStatus(`Gợi ý: ${detected} — kiểm tra lại rồi bấm Đăng tài.`, 'ok');
+        }
+
+        if (best) {
+          document.getElementById('plateInput').value = best;
+          setStatus(`Gợi ý: ${best} — kiểm tra lại rồi bấm Đăng tài.`, 'ok');
         } else {
-          setStatus('Chưa đọc rõ biển số, bạn nhập tay giúp nhé.', 'warn');
+          setStatus('Chưa đọc rõ biển số, hãy kéo khung sát biển hơn hoặc nhập tay.', 'warn');
         }
       } catch (err) {
         setStatus('Lỗi OCR: ' + err.message, 'err');
       } finally {
         isScanning = false;
-        setTimeout(() => { wrap.style.display = 'none'; bar.style.width = '0%'; }, 600);
+        btn.disabled = false;
+        bar.style.width = '100%';
+        setTimeout(() => { wrap.style.display = 'none'; bar.style.width = '0%'; }, 500);
       }
     }
 
@@ -234,7 +400,7 @@
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ plate, warehouse, note, imageBase64: currentBase64 })
+          body: JSON.stringify({ plate, warehouse, note, imageBase64: uploadBase64 })
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Lỗi lưu dữ liệu');
@@ -242,10 +408,18 @@
         document.getElementById('plateInput').value = '';
         document.getElementById('noteInput').value = '';
         document.getElementById('cameraInput').value = '';
-        document.getElementById('previewBox').style.display = 'none';
-        currentBase64 = '';
-        setStatus(`Đã đăng tài xe ${data.item.plate} (${data.item.warehouse})`, 'ok');
-        await loadList();
+        document.getElementById('cropStage').style.display = 'none';
+        document.getElementById('cropHint').style.display = 'none';
+        uploadBase64 = '';
+        sourceImgEl = null;
+
+        if (data.item) {
+          allItems.unshift(data.item);
+          renderList();
+        } else {
+          await loadList();
+        }
+        setStatus(`Đã đăng tài xe ${data.item?.plate || plate} (${data.item?.warehouse || warehouse})`, 'ok');
       } catch (err) {
         setStatus('Lỗi đồng bộ: ' + err.message, 'err');
       } finally {
@@ -292,13 +466,17 @@
         return;
       }
 
-      listEl.innerHTML = filtered.map((it) => {
-        const thumb = it.fileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(it.fileId)}&sz=w300` : '';
+      listEl.innerHTML = filtered.map((it, idx) => {
+        const showThumb = idx < THUMB_LIMIT && !!it.fileId;
+        const thumbUrl = showThumb
+          ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(it.fileId)}&sz=w240`
+          : '';
+        const openClick = it.viewUrl ? `onclick="window.open('${escapeHtml(it.viewUrl)}','_blank')"` : '';
         return `
           <div class="item">
-            ${thumb
-              ? `<img class="thumb" src="${thumb}" alt="${escapeHtml(it.plate)}" onclick="window.open('${escapeHtml(it.viewUrl)}','_blank')" />`
-              : `<div class="thumb"></div>`
+            ${showThumb
+              ? `<img class="thumb" loading="lazy" decoding="async" src="${thumbUrl}" alt="${escapeHtml(it.plate)}" ${openClick} />`
+              : `<div class="thumb" ${openClick}>${it.fileId ? 'Ảnh cũ' : ''}</div>`
             }
             <div class="info">
               <div class="p">
