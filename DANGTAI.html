@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>App Đăng Tài & Biển Số Xe</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root { --bg:#f1f5f9; --card:#fff; --primary:#2563eb; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --ok:#16a34a; --err:#dc2626; --warn:#b45309; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:14px; }
+    .wrap { max-width:820px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:8px; flex-wrap:wrap; }
+    h1 { font-size:1.2rem; margin:0; }
+    .badge { background:#dbeafe; color:#1e40af; padding:4px 10px; border-radius:999px; font-size:0.82rem; font-weight:700; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:14px; }
+    .card-title { font-size:0.9rem; font-weight:700; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; }
+    .row { display:flex; gap:8px; align-items:center; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .btn { border:none; border-radius:10px; padding:11px 14px; font-weight:600; font-size:0.94rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+    .btn-full { width:100%; }
+    .btn-primary { background:var(--primary); color:#fff; }
+    .btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
+    .btn-outline { background:#fff; color:var(--text); border:1px solid var(--border); padding:9px 12px; font-size:0.88rem; }
+    input, select { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:0.96rem; background:#fff; }
+    input.plate { text-transform:uppercase; font-weight:700; letter-spacing:0.06em; }
+    .gap { margin-top:8px; }
+    .preview-box { margin-top:10px; display:none; text-align:center; }
+    .preview-box img { max-width:100%; max-height:230px; border-radius:10px; border:1px solid var(--border); }
+    .progress-wrap { margin-top:8px; height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden; display:none; }
+    .progress-bar { height:100%; width:0%; background:var(--primary); }
+    .status { margin-top:8px; font-size:0.88rem; font-weight:500; min-height:1.2em; }
+    .ok { color:var(--ok); } .err { color:var(--err); } .warn { color:var(--warn); }
+    .toolbar { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+    .toolbar input { flex:1; min-width:160px; padding:9px 11px; font-size:0.9rem; }
+    .toolbar select { width:auto; min-width:120px; padding:9px 10px; font-size:0.9rem; }
+    .list { display:grid; gap:10px; }
+    .item { display:flex; gap:12px; align-items:center; border:1px solid var(--border); border-radius:10px; padding:10px; }
+    .thumb { width:80px; height:58px; object-fit:cover; border-radius:8px; background:#e2e8f0; flex-shrink:0; cursor:pointer; }
+    .info { flex:1; min-width:0; }
+    .info .p { font-weight:700; font-size:1rem; }
+    .info .t, .info .n { font-size:0.83rem; color:var(--muted); margin-top:2px; }
+    .wh-tag { display:inline-block; background:#eff6ff; color:#1d4ed8; font-size:0.75rem; font-weight:700; padding:2px 7px; border-radius:6px; margin-left:6px; }
+    .actions { display:flex; flex-direction:column; gap:5px; }
+    .link-btn { font-size:0.78rem; color:var(--primary); text-decoration:none; font-weight:600; background:#eff6ff; padding:5px 9px; border-radius:6px; border:none; cursor:pointer; text-align:center; white-space:nowrap; }
+    .empty { text-align:center; color:var(--muted); padding:18px 0; font-size:0.9rem; }
+    @media (max-width:520px) { .grid2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>App Đăng Tài &amp; Biển Số Xe</h1>
+      <span class="badge" id="countBadge">0 xe</span>
+    </header>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Liên kết Google Apps Script</span>
+        <span id="cfgState" style="color:var(--muted);font-size:0.8rem;">Chưa lưu link</span>
+      </div>
+      <div class="row">
+        <input type="url" id="scriptUrlInput" placeholder="Dán link Web App (https://script.google.com/macros/s/.../exec)" />
+        <button class="btn btn-outline" onclick="saveScriptUrl()">Lưu link</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+      <button class="btn btn-outline btn-full" style="padding:12px;" onclick="document.getElementById('cameraInput').click()">
+        📷 Chụp / chọn ảnh biển số xe
+      </button>
+      <div class="preview-box" id="previewBox"><img id="previewImg" alt="Ảnh biển số" /></div>
+      <div class="progress-wrap" id="ocrProgressWrap"><div class="progress-bar" id="ocrProgressBar"></div></div>
+
+      <div class="row gap">
+        <input type="text" id="plateInput" class="plate" placeholder="Biển số xe (VD: 51D-123.45)" autocomplete="off" />
+        <button class="btn btn-outline" onclick="runOCR()">Quét lại</button>
+      </div>
+
+      <div class="grid2 gap">
+        <select id="warehouseInput">
+          <option value="3FF">3FF</option>
+          <option value="3FP">3FP</option>
+          <option value="MS0">MS0</option>
+          <option value="3FQ">3FQ</option>
+          <option value="3FL">3FL</option>
+          <option value="3FK">3FK</option>
+          <option value="3FT">3FT</option>
+          <option value="3FA">3FA</option>
+          <option value="3FM">3FM</option>
+          <option value="ABA">ABA</option>
+        </select>
+        <input type="text" id="noteInput" placeholder="Ghi chú (tài xế, SO, tình trạng...)" />
+      </div>
+
+      <button class="btn btn-primary btn-full gap" id="saveBtn" onclick="submitRecord()">
+        Đăng tài &amp; Lưu lên Drive/Sheets
+      </button>
+      <div class="status" id="statusText"></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="searchInput" placeholder="Tìm biển số / ghi chú..." oninput="renderList()" />
+        <select id="filterWarehouse" onchange="renderList()">
+          <option value="ALL">Tất cả kho</option>
+          <option value="3FF">3FF</option>
+          <option value="3FP">3FP</option>
+          <option value="MS0">MS0</option>
+          <option value="3FQ">3FQ</option>
+          <option value="3FL">3FL</option>
+          <option value="3FK">3FK</option>
+          <option value="3FT">3FT</option>
+          <option value="3FA">3FA</option>
+          <option value="3FM">3FM</option>
+          <option value="ABA">ABA</option>
+        </select>
+        <button class="btn btn-outline" onclick="resetFilters()">Đặt lại</button>
+        <button class="btn btn-outline" onclick="loadList()">Làm mới</button>
+        <button class="btn btn-outline" onclick="exportCSV()">Xuất CSV</button>
+      </div>
+      <div class="list" id="recordList"><div class="empty">Đang kết nối Google Sheets...</div></div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcABsWgjWSbJGYpo8oWS_NAyUebUrvOvkjdbLcPzhzQvcOtofXWmIlXqBpLrRgiIM0/exec';
+    const STORAGE_KEY = 'dang_tai_apps_script_url_v1';
+    let currentBase64 = '';
+    let allItems = [];
+    let isScanning = false;
+
+    const getScriptUrl = () => (localStorage.getItem(STORAGE_KEY) || DEFAULT_SCRIPT_URL || '').trim();
+
+    function saveScriptUrl() {
+      const val = document.getElementById('scriptUrlInput').value.trim();
+      if (!val.startsWith('https://script.google.com/')) {
+        return setStatus('Link phải bắt đầu bằng https://script.google.com/', 'err');
+      }
+      localStorage.setItem(STORAGE_KEY, val);
+      updateCfgBadge();
+      setStatus('Đã lưu link Apps Script.', 'ok');
+      loadList();
+    }
+
+    function updateCfgBadge() {
+      const el = document.getElementById('cfgState');
+      const has = !!getScriptUrl();
+      el.textContent = has ? 'Đã gắn link' : 'Chưa lưu link';
+      el.style.color = has ? 'var(--ok)' : 'var(--muted)';
+    }
+
+    document.getElementById('cameraInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      currentBase64 = await compressImage(file, 1280, 0.8);
+      document.getElementById('previewImg').src = currentBase64;
+      document.getElementById('previewBox').style.display = 'block';
+      await runOCR();
+    });
+
+    function compressImage(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function normalizePlate(raw) {
+      const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9.-]/g, '');
+      const m = cleaned.match(/\d{2}[A-Z]{1,2}\d?[-.]?\d{3,5}(?:\.\d{2})?/);
+      return m ? m[0] : cleaned.slice(0, 12);
+    }
+
+    async function runOCR() {
+      if (!currentBase64) return setStatus('Hãy chụp hoặc chọn ảnh trước.', 'warn');
+      if (isScanning || typeof Tesseract === 'undefined') return;
+      isScanning = true;
+      const wrap = document.getElementById('ocrProgressWrap');
+      const bar = document.getElementById('ocrProgressBar');
+      wrap.style.display = 'block';
+      setStatus('Đang tự đọc biển số...', '');
+      try {
+        const res = await Tesseract.recognize(currentBase64, 'eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              bar.style.width = Math.round(m.progress * 100) + '%';
+            }
+          }
+        });
+        const detected = normalizePlate(res.data && res.data.text);
+        if (detected) {
+          document.getElementById('plateInput').value = detected;
+          setStatus(`Gợi ý: ${detected} — kiểm tra lại rồi bấm Đăng tài.`, 'ok');
+        } else {
+          setStatus('Chưa đọc rõ biển số, bạn nhập tay giúp nhé.', 'warn');
+        }
+      } catch (err) {
+        setStatus('Lỗi OCR: ' + err.message, 'err');
+      } finally {
+        isScanning = false;
+        setTimeout(() => { wrap.style.display = 'none'; bar.style.width = '0%'; }, 600);
+      }
+    }
+
+    async function submitRecord() {
+      const url = getScriptUrl();
+      const plate = document.getElementById('plateInput').value.trim().toUpperCase();
+      const warehouse = document.getElementById('warehouseInput').value;
+      const note = document.getElementById('noteInput').value.trim();
+      if (!url) return setStatus('Chưa lưu link Apps Script.', 'err');
+      if (!plate) return setStatus('Vui lòng nhập biển số xe.', 'err');
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      setStatus('Đang đăng tài lên Google Sheets & Drive...', '');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ plate, warehouse, note, imageBase64: currentBase64 })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Lỗi lưu dữ liệu');
+
+        document.getElementById('plateInput').value = '';
+        document.getElementById('noteInput').value = '';
+        document.getElementById('cameraInput').value = '';
+        document.getElementById('previewBox').style.display = 'none';
+        currentBase64 = '';
+        setStatus(`Đã đăng tài xe ${data.item.plate} (${data.item.warehouse})`, 'ok');
+        await loadList();
+      } catch (err) {
+        setStatus('Lỗi đồng bộ: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterWarehouse').value = 'ALL';
+      renderList();
+    }
+
+    async function loadList() {
+      const url = getScriptUrl();
+      const listEl = document.getElementById('recordList');
+      if (!url) return;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Lỗi tải dữ liệu');
+        allItems = data.items || [];
+        renderList();
+      } catch (err) {
+        listEl.innerHTML = `<div class="empty">Không tải được dữ liệu: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const wh = document.getElementById('filterWarehouse').value;
+      const filtered = allItems.filter((it) => {
+        const matchQ =
+          String(it.plate || '').toLowerCase().includes(q) ||
+          String(it.note || '').toLowerCase().includes(q);
+        const matchWh = wh === 'ALL' || it.warehouse === wh;
+        return matchQ && matchWh;
+      });
+
+      document.getElementById('countBadge').textContent = `${filtered.length} xe`;
+      const listEl = document.getElementById('recordList');
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty">Chưa có bản ghi phù hợp.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((it) => {
+        const thumb = it.fileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(it.fileId)}&sz=w300` : '';
+        return `
+          <div class="item">
+            ${thumb
+              ? `<img class="thumb" src="${thumb}" alt="${escapeHtml(it.plate)}" onclick="window.open('${escapeHtml(it.viewUrl)}','_blank')" />`
+              : `<div class="thumb"></div>`
+            }
+            <div class="info">
+              <div class="p">
+                ${escapeHtml(it.plate)}
+                ${it.warehouse ? `<span class="wh-tag">${escapeHtml(it.warehouse)}</span>` : ''}
+              </div>
+              <div class="t">${escapeHtml(it.time)}</div>
+              ${it.note ? `<div class="n">${escapeHtml(it.note)}</div>` : ''}
+            </div>
+            <div class="actions">
+              <button class="link-btn" onclick="copyText('${escapeHtml(it.plate)}')">Copy</button>
+              ${it.viewUrl ? `<a class="link-btn" href="${escapeHtml(it.viewUrl)}" target="_blank">Xem ảnh</a>` : ''}
+              ${it.downloadUrl ? `<a class="link-btn" href="${escapeHtml(it.downloadUrl)}" target="_blank">Tải ảnh</a>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function exportCSV() {
+      if (!allItems.length) return setStatus('Chưa có dữ liệu xuất CSV.', 'warn');
+      const rows = [['Thời gian', 'Biển số xe', 'Kho', 'Ghi chú', 'Link xem ảnh', 'Link tải ảnh']];
+      allItems.forEach((it) => rows.push([it.time, it.plate, it.warehouse, it.note, it.viewUrl, it.downloadUrl]));
+      const csv = '\uFEFF' + rows.map((r) => r.map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `dang_tai_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    function copyText(t) { navigator.clipboard?.writeText(t).then(() => setStatus(`Đã copy: ${t}`, 'ok')).catch(() => {}); }
+    function setStatus(msg, cls) { const el = document.getElementById('statusText'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
+    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+    const saved = getScriptUrl();
+    if (saved) document.getElementById('scriptUrlInput').value = saved;
+    updateCfgBadge();
+    loadList();
+  </script>
+</body>
+</html>
