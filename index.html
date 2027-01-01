@@ -3,177 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230b1220'/%3E%3Crect x='24' y='52' width='144' height='88' rx='16' fill='%232563eb'/%3E%3Crect x='34' y='62' width='124' height='68' rx='10' fill='%23ffffff'/%3E%3Ctext x='96' y='107' font-family='Arial,sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%230b1220'%3E3FF%3C/text%3E%3C/svg%3E" />
   <title>Đăng Tài 3FF</title>
   <style>
     :root {
-      --bg: #eef2f7;
-      --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --ink: #0f172a;
-      --muted: #64748b;
-      --line: #e2e8f0;
-      --brand: #1d4ed8;
-      --brand-2: #2563eb;
-      --brand-soft: #eff6ff;
-      --ok: #15803d;
-      --ok-soft: #dcfce7;
-      --err: #b91c1c;
-      --err-soft: #fee2e2;
-      --warn: #b45309;
-      --warn-soft: #fef3c7;
-      --radius: 18px;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --bg: #090d16; --surface: #111827; --surface-2: #0b1220; --ink: #f8fafc; --muted: #94a3b8;
+      --line: #1f2937; --accent: #38bdf8; --accent-2: #0284c7; --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #4ade80; --ok-soft: rgba(74, 222, 128, 0.14); --err: #f87171; --err-soft: rgba(248, 113, 113, 0.14);
+      --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.14); --radius: 18px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html, body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100%; }
-    body { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
-
-    .topbar {
-      position: sticky; top: 0; z-index: 30;
-      background: linear-gradient(135deg, #0b1220 0%, #172554 100%);
-      color: #fff;
-      padding: calc(12px + env(safe-area-inset-top)) 16px 14px;
-      box-shadow: 0 4px 18px rgba(11, 18, 32, 0.18);
-    }
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .topbar { position: sticky; top: 0; z-index: 30; background: rgba(9, 13, 22, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: calc(12px + env(safe-area-inset-top)) 16px 13px; }
     .topbar-inner { max-width: 820px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .brand-title { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
-    .brand-sub { font-size: 0.76rem; color: #bfdbfe; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 999px; background: #4ade80; display: inline-block; }
-    .dot.warn { background: #fbbf24; }
-    .pill-count { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-
+    .brand-title { font-size: 1.08rem; font-weight: 800; margin: 0; }
+    .brand-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ok); display: inline-block; }
+    .dot.warn { background: var(--warn); }
+    .pill-count { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.28); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800; }
     .wrap { max-width: 820px; margin: 0 auto; padding: 14px 14px 0; }
     .view { display: none; }
-    .view.active { display: block; animation: fadeIn 0.16s ease; }
-    @keyframes fadeIn { from { opacity: 0.5; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-
-    .card {
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow);
-    }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .card-label { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-    .chip-status { font-size: 0.76rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
-    .chip-status.warn { background: var(--warn-soft); color: var(--warn); }
-
-    .cam-drop {
-      width: 100%; border: 2px dashed #93c5fd; background: var(--brand-soft);
-      color: var(--brand); border-radius: 16px; padding: 18px 14px;
-      font-size: 0.98rem; font-weight: 700; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-    }
-    .cam-drop span.small { font-size: 0.78rem; font-weight: 500; color: #3b82f6; }
-
-    .crop-stage {
-      margin-top: 12px; display: none; position: relative;
-      border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
-      background: #0b1220; touch-action: none; user-select: none;
-    }
-    .crop-stage img { display: block; width: 100%; max-height: 320px; object-fit: contain; margin: 0 auto; }
-    .crop-box { position: absolute; border: 2.5px solid #38bdf8; box-shadow: 0 0 0 9999px rgba(11, 18, 32, 0.56); cursor: move; }
-    .crop-handle {
-      position: absolute; width: 26px; height: 26px; background: #38bdf8;
-      border: 3px solid #fff; border-radius: 999px; right: -13px; bottom: -13px; cursor: nwse-resize;
-    }
-    .crop-bar { display: none; gap: 8px; margin-top: 8px; align-items: center; justify-content: space-between; }
-    .crop-hint { font-size: 0.78rem; color: var(--muted); flex: 1; }
-
-    .progress-wrap { margin-top: 10px; height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; display: none; }
-    .progress-bar { height: 100%; width: 0%; background: var(--brand-2); transition: width 0.2s; }
-
+    .view.active { display: block; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .card-label { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+    .chip { font-size: 0.74rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
+    .chip.warn { background: var(--warn-soft); color: var(--warn); }
+    .chip.err { background: var(--err-soft); color: var(--err); }
+    .chip.info { background: var(--accent-soft); color: var(--accent); }
+    .cam-drop { width: 100%; border: 2px dashed rgba(56, 189, 248, 0.45); background: var(--accent-soft); color: var(--accent); border-radius: 16px; padding: 18px 14px; font-size: 0.98rem; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .cam-drop span.small { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+    .preview-wrap { margin-top: 10px; display: none; }
+    .preview-wrap.show { display: block; }
+    .preview-img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 14px; background: #05080f; border: 1px solid var(--line); display: block; cursor: zoom-in; }
+    .preview-actions { display: flex; gap: 8px; margin-top: 8px; }
     .plate-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
-    input, select {
-      width: 100%; padding: 12px 13px; border: 1.5px solid var(--line);
-      border-radius: 12px; font-size: 1rem; background: var(--surface); color: var(--ink);
-    }
-    input:focus, select:focus { outline: none; border-color: var(--brand-2); }
-    input.plate {
-      text-transform: uppercase; font-weight: 800; letter-spacing: 0.08em;
-      font-size: 1.12rem; background: var(--surface-2);
-    }
-
-    .wh-chips {
-      display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px;
-      margin-top: 10px; scrollbar-width: none;
-    }
-    .wh-chips::-webkit-scrollbar { display: none; }
-    .wh-chip {
-      border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-      border-radius: 999px; padding: 7px 12px; font-size: 0.82rem; font-weight: 700;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    }
-    .wh-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
-
-    .grid2 { display: grid; grid-template-columns: 130px 1fr; gap: 8px; margin-top: 8px; }
-    .btn {
-      border: none; border-radius: 12px; padding: 12px 14px;
-      font-weight: 700; font-size: 0.95rem; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    }
-    .btn-primary { background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%); color: #fff; width: 100%; margin-top: 12px; padding: 14px; font-size: 1rem; }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-outline { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); padding: 10px 12px; font-size: 0.88rem; }
-    .btn-soft { background: var(--brand-soft); color: var(--brand); padding: 10px 12px; font-size: 0.88rem; }
-
-    .banner {
-      margin-top: 10px; padding: 10px 12px; border-radius: 12px;
-      font-size: 0.86rem; font-weight: 600; display: none; line-height: 1.35;
-    }
+    input, textarea { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 0.96rem; background: var(--surface-2); color: var(--ink); }
+    textarea { resize: vertical; min-height: 110px; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; }
+    input.plate { text-transform: uppercase; font-weight: 800; letter-spacing: 0.08em; font-size: 1.14rem; color: #fef08a; background: #05080f; }
+    .auto-box { margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--surface-2); display: grid; gap: 6px; }
+    .auto-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.84rem; }
+    .trip-list { display: grid; gap: 6px; margin-top: 4px; }
+    .trip-item { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.8rem; }
+    .trip-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .btn { border: none; border-radius: 12px; padding: 11px 14px; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #05080f; width: 100%; margin-top: 12px; padding: 14px; font-size: 1rem; }
+    .btn-soft { background: var(--accent-soft); color: var(--accent); }
+    .btn-outline { background: var(--surface-2); color: var(--ink); border: 1.5px solid var(--line); }
+    .banner { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; display: none; }
     .banner.show { display: block; }
     .banner.ok { background: var(--ok-soft); color: var(--ok); }
     .banner.err { background: var(--err-soft); color: var(--err); }
     .banner.warn { background: var(--warn-soft); color: var(--warn); }
-    .banner.info { background: var(--brand-soft); color: var(--brand); }
-
-    .filter-row { display: grid; grid-template-columns: 1fr 124px; gap: 8px; }
-    .action-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-    .action-row .btn { flex: 1; min-width: 90px; }
-
-    .list { display: grid; gap: 10px; margin-top: 10px; }
-    .item {
-      display: flex; gap: 10px; align-items: center;
-      border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--surface);
-    }
-    .thumb {
-      width: 78px; height: 58px; object-fit: cover; border-radius: 10px;
-      background: #e2e8f0; flex-shrink: 0; display: flex; align-items: center;
-      justify-content: center; font-size: 0.72rem; color: var(--muted); font-weight: 700; cursor: pointer;
-    }
+    .banner.info { background: var(--accent-soft); color: var(--accent); }
+    .list { display: grid; gap: 8px; margin-top: 10px; }
+    .item { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; background: var(--surface-2); }
+    .thumb { width: 66px; height: 50px; object-fit: cover; border-radius: 10px; background: #05080f; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--muted); cursor: pointer; }
     .info { flex: 1; min-width: 0; }
-    .plate-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .plate-txt { font-weight: 800; font-size: 1rem; letter-spacing: 0.04em; }
-    .wh-tag { background: var(--brand-soft); color: var(--brand); font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
-    .meta-txt { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .note-txt { font-size: 0.82rem; color: #334155; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .actions { display: flex; flex-direction: column; gap: 4px; }
-    .mini-btn {
-      font-size: 0.75rem; font-weight: 700; color: var(--brand); background: var(--brand-soft);
-      border: none; border-radius: 8px; padding: 5px 8px; text-decoration: none; text-align: center; cursor: pointer;
-    }
-
-    .bottom-nav {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
-      border-top: 1px solid var(--line);
-      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
-    }
+    .plate-txt { font-weight: 800; font-size: 0.98rem; color: #fef08a; }
+    .meta-txt { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .mini-btn { font-size: 0.73rem; font-weight: 800; color: var(--accent); background: var(--accent-soft); border: none; border-radius: 8px; padding: 5px 8px; text-decoration: none; cursor: pointer; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 84px; gap: 6px; margin-top: 6px; }
+    .gps-row { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--surface-2); }
+    .action-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .action-row .btn { flex: 1; }
+    .lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.9); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .lightbox.show { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 88vh; border-radius: 14px; }
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(17, 24, 39, 0.96); border-top: 1px solid var(--line); padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); }
     .bottom-nav-inner { max-width: 820px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .nav-btn {
-      border: none; background: transparent; color: var(--muted);
-      border-radius: 12px; padding: 7px 6px; font-size: 0.76rem; font-weight: 700;
-      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
-    }
-    .nav-btn.active { background: var(--brand-soft); color: var(--brand); }
-
-    @media (max-width: 560px) {
-      .grid2 { grid-template-columns: 112px 1fr; }
-      .filter-row { grid-template-columns: 1fr 110px; }
-    }
+    .nav-btn { border: none; background: transparent; color: var(--muted); border-radius: 12px; padding: 7px 6px; font-size: 0.76rem; font-weight: 800; cursor: pointer; }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
   </style>
 </head>
 <body>
@@ -181,7 +86,7 @@
     <div class="topbar-inner">
       <div>
         <h1 class="brand-title">Đăng Tài 3FF</h1>
-        <div class="brand-sub"><span class="dot" id="envDot"></span><span id="envText">Đang kiểm tra kết nối...</span></div>
+        <div class="brand-sub"><span class="dot" id="envDot"></span><span id="envText">Đang kết nối...</span></div>
       </div>
       <div class="pill-count" id="countBadge">0 xe</div>
     </div>
@@ -190,465 +95,464 @@
   <div class="wrap">
     <div class="banner warn" id="originBanner"></div>
 
-    <!-- TAB 1: ĐĂNG TÀI -->
     <section class="view active" id="view-scan">
       <div class="card">
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
         <button class="cam-drop" type="button" onclick="document.getElementById('cameraInput').click()">
           📷 Chụp hoặc chọn ảnh biển số
-          <span class="small">Hỗ trợ biển 2 dòng, tự nén &amp; crop vùng biển</span>
+          <span class="small">Hiện ảnh xem trước cho bảo vệ đối chiếu, tự nhận kho, tuyến &amp; GPS</span>
         </button>
 
-        <div class="crop-stage" id="cropStage">
-          <img id="previewImg" alt="Ảnh biển số" />
-          <div class="crop-box" id="cropBox">
-            <div class="crop-handle" id="cropHandle"></div>
+        <div class="preview-wrap" id="previewWrap">
+          <img class="preview-img" id="previewImg" alt="Ảnh biển số" onclick="openLightbox(this.src)" />
+          <div class="preview-actions">
+            <button class="btn btn-outline" type="button" onclick="rotatePreview()">Xoay 90°</button>
+            <button class="btn btn-soft" type="button" onclick="runOCR(uploadBase64)">Quét lại</button>
+            <button class="btn btn-outline" type="button" onclick="clearPreview()">Xoá ảnh</button>
           </div>
         </div>
 
-        <div class="crop-bar" id="cropToolbar">
-          <span class="crop-hint">Kéo khung xanh ôm trọn biển số, góc tròn để phóng/thu.</span>
-          <button class="btn btn-outline" type="button" onclick="rotateImage90()">Xoay 90°</button>
-        </div>
-
-        <div class="progress-wrap" id="ocrProgressWrap"><div class="progress-bar" id="ocrProgressBar"></div></div>
-
         <div class="plate-row">
-          <input type="text" id="plateInput" class="plate" placeholder="95L1-018.19" autocomplete="off" />
-          <button class="btn btn-soft" id="ocrBtn" type="button" onclick="runOCR()">Quét</button>
+          <input type="text" id="plateInput" class="plate" placeholder="95L1-018.19" autocomplete="off" oninput="autoResolve()" />
+          <button class="btn btn-soft" id="ocrBtn" type="button" onclick="runOCR(uploadBase64)">Quét</button>
         </div>
 
-        <div class="wh-chips" id="whChips"></div>
-
-        <div class="grid2">
-          <select id="warehouseInput" onchange="syncChipsFromSelect()"></select>
-          <input type="text" id="noteInput" placeholder="Ghi chú (tài xế, SO, tình trạng...)" />
+        <div class="auto-box">
+          <div class="auto-line">
+            <span>Kho tự nhận: <strong id="autoWhText">Chờ quét</strong></span>
+            <span class="chip warn" id="evalChip">Chưa có booking</span>
+          </div>
+          <div class="auto-line">
+            <span>Tuyến gần nhất: <strong id="autoRouteText">—</strong></span>
+            <span class="meta-txt" id="autoGpsText">GPS: đang lấy...</span>
+          </div>
+          <div class="trip-list" id="tripList"></div>
         </div>
 
-        <button class="btn btn-primary" id="saveBtn" type="button" onclick="submitRecord()">
-          Đăng tài &amp; Lưu Drive/Sheets
-        </button>
+        <div style="margin-top:8px;">
+          <input type="text" id="noteInput" placeholder="Ghi chú thêm (tài xế, SO...)" />
+        </div>
+
+        <button class="btn btn-primary" id="saveBtn" type="button" onclick="submitRecord()">Đăng tài &amp; Lưu Drive/Sheets</button>
         <div class="banner" id="statusBanner"></div>
       </div>
     </section>
 
-    <!-- TAB 2: DANH SÁCH -->
     <section class="view" id="view-list">
       <div class="card">
-        <div class="filter-row">
-          <input type="search" id="searchInput" placeholder="Tìm biển số / ghi chú..." oninput="renderList()" />
-          <select id="filterWarehouse" onchange="renderList()"></select>
-        </div>
-        <div class="action-row">
-          <button class="btn btn-outline" type="button" onclick="resetFilters()">Đặt lại</button>
+        <div class="action-row" style="margin-top:0;">
+          <input type="search" id="searchInput" placeholder="Tìm biển số / kho / tuyến / đánh giá..." oninput="renderList()" />
           <button class="btn btn-outline" type="button" onclick="loadList()">Làm mới</button>
-          <button class="btn btn-soft" type="button" onclick="exportCSV()">Xuất CSV</button>
         </div>
-        <div class="list" id="recordList">
-          <div class="meta-txt" style="text-align:center;padding:18px 0;">Đang tải dữ liệu...</div>
-        </div>
+        <div class="list" id="recordList"><div class="meta-txt" style="text-align:center;padding:18px 0;">Đang tải...</div></div>
       </div>
     </section>
 
-    <!-- TAB 3: CẤU HÌNH -->
     <section class="view" id="view-cfg">
       <div class="card">
-        <div class="card-head">
-          <span class="card-label">Liên kết Google Apps Script</span>
-          <span class="chip-status" id="cfgState">Mặc định</span>
-        </div>
-        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div class="card-head"><span class="card-label">Web App Apps Script</span><span class="chip" id="cfgState">Mặc định</span></div>
+        <input type="url" id="scriptUrlInput" />
         <div class="action-row">
           <button class="btn btn-soft" type="button" onclick="saveScriptUrl()">Lưu link</button>
-          <button class="btn btn-outline" type="button" onclick="resetScriptUrl()">Dùng mặc định</button>
+          <button class="btn btn-outline" type="button" onclick="resetScriptUrl()">Mặc định</button>
         </div>
-        <div class="meta-txt" style="margin-top:10px;word-break:break-all;">
-          Link mặc định hiện tại: <strong id="defaultUrlPreview"></strong>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-label">Kho vận hành &amp; GPS (50–120m)</span></div>
+        <div class="action-row" style="margin-top:0;margin-bottom:8px;">
+          <input type="text" id="newWhInput" placeholder="Thêm mã kho (VD: 3FF, 3FQ, 3FP, ABA)" />
+          <button class="btn btn-soft" type="button" onclick="addWarehouse()">+ Thêm</button>
+        </div>
+        <div id="gpsList" style="display:grid;gap:8px;"></div>
+        <div class="action-row">
+          <button class="btn btn-soft" type="button" onclick="saveGpsConfig()">Lưu GPS</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-label">Danh sách Booking</span><span class="chip" id="bookingBadge">0 chuyến</span></div>
+        <div class="meta-txt" style="margin-bottom:6px;">Định dạng: <strong>Biển số | Ngày (dd/mm/yyyy) | Giờ (HH:mm) | Tuyến | Kho | Ghi chú</strong></div>
+        <input type="file" id="bookingFileInput" accept=".csv,.txt,.tsv" hidden />
+        <div class="action-row" style="margin-top:0;margin-bottom:8px;">
+          <button class="btn btn-soft" type="button" onclick="document.getElementById('bookingFileInput').click()">Upload CSV/TXT</button>
+          <button class="btn btn-outline" type="button" onclick="downloadTemplate()">Tải mẫu</button>
+        </div>
+        <textarea id="bookingTextInput" placeholder="61H-07133 | 02/01/2027 | 08:00 | 3F -> Kho ABA | 3FF | Chuyến 1&#10;61H-07133 | 02/01/2027 | 14:30 | 3F -> Ecv | 3FQ | Chuyến 2"></textarea>
+        <div class="action-row">
+          <button class="btn btn-soft" type="button" onclick="saveBooking()">Lưu booking</button>
+          <button class="btn btn-outline" type="button" onclick="clearBooking()">Xoá</button>
         </div>
       </div>
     </section>
   </div>
 
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" alt="Ảnh phóng to" />
+  </div>
+
   <nav class="bottom-nav">
     <div class="bottom-nav-inner">
-      <button class="nav-btn active" id="nav-scan" type="button" onclick="switchTab('scan')"><span>📷</span><span>Đăng tài</span></button>
-      <button class="nav-btn" id="nav-list" type="button" onclick="switchTab('list')"><span>📋</span><span>Danh sách</span></button>
-      <button class="nav-btn" id="nav-cfg" type="button" onclick="switchTab('cfg')"><span>⚙️</span><span>Cấu hình</span></button>
+      <button class="nav-btn active" id="nav-scan" type="button" onclick="switchTab('scan')">📷 Đăng tài</button>
+      <button class="nav-btn" id="nav-list" type="button" onclick="switchTab('list')">📋 Danh sách</button>
+      <button class="nav-btn" id="nav-cfg" type="button" onclick="switchTab('cfg')">⚙️ Cấu hình</button>
     </div>
   </nav>
 
   <script>
-    const WAREHOUSES = ['3FF', '3FP', 'MS0', '3FQ', '3FL', '3FK', '3FT', '3FA', '3FM', 'ABA'];
+    const DEFAULT_WH = ['3FF', '3FQ', '3FP', 'ABA'];
     const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzLNKrcwYPD6W1jDGLr-9sZ-qU7yQ6J8MuOQ3QAM6D0PmhHwqX-YpvVAHN3v847JuCt/exec';
-    const STORAGE_KEY = 'dang_tai_apps_script_url_v2';
-    const LEGACY_KEYS = ['dang_tai_apps_script_url_v1'];
-    const THUMB_LIMIT = 3;
+    const KEY_URL = 'dang_tai_apps_script_url_v2';
+    const KEY_WH = 'dang_tai_warehouses_v1';
+    const KEY_GPS = 'dang_tai_gps_config_v1';
+    const KEY_BK = 'dang_tai_booking_list_v1';
 
-    let uploadBase64 = '';
-    let sourceImgEl = null;
+    let warehouses = [...DEFAULT_WH];
+    let bookingRows = [];
     let allItems = [];
-    let isScanning = false;
-    let cropNorm = { x: 0.1, y: 0.16, w: 0.8, h: 0.52 };
-    let dragState = null;
+    let uploadBase64 = '';
+    let lastGps = null;
+    let currentResolved = { warehouse: DEFAULT_WH[0], route: '', evalStatus: 'Chưa có booking', evalCls: 'warn' };
 
-    (function cleanupLegacy() {
-      LEGACY_KEYS.forEach(k => {
-        try {
-          const old = localStorage.getItem(k);
-          if (old && old.includes('AKfycbwcABsWgjWSbJGYpo8oWS_NAyUebUrvOvkjdbLcPzhzQvcOtofXWmIlXqBpLrRgiIM0')) {
-            localStorage.removeItem(k);
-          }
-        } catch (e) {}
-      });
-    })();
+    const getScriptUrl = () => (localStorage.getItem(KEY_URL) || DEFAULT_SCRIPT_URL).trim();
+    const normPlate = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-    const getScriptUrl = () => (localStorage.getItem(STORAGE_KEY) || DEFAULT_SCRIPT_URL || '').trim();
-
-    function initWarehouses() {
-      const sel = document.getElementById('warehouseInput');
-      const flt = document.getElementById('filterWarehouse');
-      const chips = document.getElementById('whChips');
-      sel.innerHTML = WAREHOUSES.map(w => `<option value="${w}">${w}</option>`).join('');
-      flt.innerHTML = `<option value="ALL">Tất cả kho</option>` + WAREHOUSES.map(w => `<option value="${w}">${w}</option>`).join('');
-      chips.innerHTML = WAREHOUSES.map((w, i) => `<button type="button" class="wh-chip ${i === 0 ? 'active' : ''}" data-wh="${w}" onclick="selectWarehouse('${w}')">${w}</button>`).join('');
+    function todayStr() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+    }
+    function normDate(raw) {
+      const s = String(raw || '').trim();
+      let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m) return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}`;
+      m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+      if (m) return `${m[3].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[1]}`;
+      return s;
     }
 
-    function selectWarehouse(wh) {
-      document.getElementById('warehouseInput').value = wh;
-      syncChipsFromSelect();
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('show');
     }
+    function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
 
-    function syncChipsFromSelect() {
-      const cur = document.getElementById('warehouseInput').value;
-      document.querySelectorAll('.wh-chip').forEach(el => el.classList.toggle('active', el.dataset.wh === cur));
-    }
-
-    function switchTab(tab) {
-      ['scan', 'list', 'cfg'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('active', t === tab);
-        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
-      });
-    }
-
-    function saveScriptUrl() {
-      const val = document.getElementById('scriptUrlInput').value.trim();
-      if (!val.startsWith('https://script.google.com/')) return setBanner('Link phải bắt đầu bằng https://script.google.com/', 'err');
-      localStorage.setItem(STORAGE_KEY, val);
-      updateCfgBadge();
-      setBanner('Đã lưu link Apps Script.', 'ok');
-      loadList();
-    }
-
-    function resetScriptUrl() {
-      localStorage.removeItem(STORAGE_KEY);
-      document.getElementById('scriptUrlInput').value = DEFAULT_SCRIPT_URL;
-      updateCfgBadge();
-      setBanner('Đã khôi phục link mặc định.', 'ok');
-      loadList();
-    }
-
-    function updateCfgBadge() {
-      const custom = !!localStorage.getItem(STORAGE_KEY);
-      const chip = document.getElementById('cfgState');
-      chip.textContent = custom ? 'Tuỳ chỉnh' : 'Mặc định';
-      chip.className = 'chip-status' + (custom ? ' warn' : '');
-      document.getElementById('defaultUrlPreview').textContent = DEFAULT_SCRIPT_URL;
-    }
-
-    function checkOrigin() {
-      const banner = document.getElementById('originBanner');
-      if (location.protocol === 'file:') {
-        banner.textContent = 'Bạn đang mở file trực tiếp (file://). Trình duyệt có thể chặn fetch/CORS. Hãy mở qua GitHub Pages (https://nhapdong123-web.github.io/DANG-TAI-3FF/) để chạy ổn định.';
-        banner.className = 'banner warn show';
-      }
-    }
-
-    document.getElementById('cameraInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      uploadBase64 = await compressImage(file, 900, 0.68);
-      const ocrUrl = await compressImage(file, 1400, 0.85);
-      loadPreviewFromDataUrl(ocrUrl, true);
-    });
-
-    function loadPreviewFromDataUrl(dataUrl, autoScan) {
-      const img = new Image();
-      img.onload = async () => {
-        sourceImgEl = img;
-        document.getElementById('previewImg').src = dataUrl;
-        document.getElementById('cropStage').style.display = 'block';
-        document.getElementById('cropToolbar').style.display = 'flex';
-        cropNorm = { x: 0.1, y: 0.16, w: 0.8, h: 0.52 };
-        requestAnimationFrame(syncCropBox);
-        if (autoScan) await runOCR();
-      };
-      img.src = dataUrl;
-    }
-
-    function rotateImage90() {
-      if (!sourceImgEl) return;
-      const c = document.createElement('canvas');
-      c.width = sourceImgEl.naturalHeight;
-      c.height = sourceImgEl.naturalWidth;
-      const ctx = c.getContext('2d');
-      ctx.translate(c.width / 2, c.height / 2);
-      ctx.rotate(Math.PI / 2);
-      ctx.drawImage(sourceImgEl, -sourceImgEl.naturalWidth / 2, -sourceImgEl.naturalHeight / 2);
-      uploadBase64 = c.toDataURL('image/jpeg', 0.68);
-      loadPreviewFromDataUrl(c.toDataURL('image/jpeg', 0.85), false);
-    }
-
-    function getDisplayedImageRect() {
-      const stage = document.getElementById('cropStage');
+    function showPreview(dataUrl) {
+      uploadBase64 = dataUrl || '';
+      const wrap = document.getElementById('previewWrap');
       const img = document.getElementById('previewImg');
-      const sr = stage.getBoundingClientRect();
-      const natRatio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
-      const boxRatio = sr.width / Math.max(1, sr.height);
-      let drawW = sr.width, drawH = sr.height, offX = 0, offY = 0;
-      if (natRatio > boxRatio) { drawH = sr.width / natRatio; offY = (sr.height - drawH) / 2; }
-      else { drawW = sr.height * natRatio; offX = (sr.width - drawW) / 2; }
-      return { offX, offY, drawW, drawH };
+      if (!uploadBase64) { wrap.classList.remove('show'); img.src = ''; return; }
+      img.src = uploadBase64;
+      wrap.classList.add('show');
+    }
+    function clearPreview() { document.getElementById('cameraInput').value = ''; showPreview(''); }
+    function rotatePreview() {
+      if (!uploadBase64) return;
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalHeight; c.height = img.naturalWidth;
+        const ctx = c.getContext('2d');
+        ctx.translate(c.width / 2, c.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+        showPreview(c.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = uploadBase64;
     }
 
-    function syncCropBox() {
-      const box = document.getElementById('cropBox');
-      if (!sourceImgEl || document.getElementById('cropStage').style.display === 'none') return;
-      const r = getDisplayedImageRect();
-      box.style.left = (r.offX + cropNorm.x * r.drawW) + 'px';
-      box.style.top = (r.offY + cropNorm.y * r.drawH) + 'px';
-      box.style.width = (cropNorm.w * r.drawW) + 'px';
-      box.style.height = (cropNorm.h * r.drawH) + 'px';
+    function loadWh() { try { const r = JSON.parse(localStorage.getItem(KEY_WH) || 'null'); if (Array.isArray(r) && r.length) warehouses = r; } catch (e) {} }
+    function addWarehouse() {
+      const code = document.getElementById('newWhInput').value.trim().toUpperCase();
+      if (!code || warehouses.includes(code)) return;
+      warehouses.push(code); localStorage.setItem(KEY_WH, JSON.stringify(warehouses));
+      document.getElementById('newWhInput').value = ''; renderGpsUI();
     }
-    window.addEventListener('resize', syncCropBox);
+    function removeWarehouse(code) {
+      if (warehouses.length <= 1) return;
+      warehouses = warehouses.filter(w => w !== code);
+      localStorage.setItem(KEY_WH, JSON.stringify(warehouses)); renderGpsUI();
+    }
+    function loadGpsCfg() { try { return JSON.parse(localStorage.getItem(KEY_GPS) || '{}'); } catch (e) { return {}; } }
+    function renderGpsUI() {
+      const cfg = loadGpsCfg();
+      document.getElementById('gpsList').innerHTML = warehouses.map(w => {
+        const c = cfg[w] || { lat: '', lng: '', radiusM: 80 };
+        return `<div class="gps-row">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:var(--accent);">${esc(w)}</strong>
+            <div style="display:flex;gap:6px;">
+              <button class="mini-btn" type="button" onclick="grabGpsFor('${esc(w)}')">Lấy GPS</button>
+              <button class="mini-btn" type="button" onclick="removeWarehouse('${esc(w)}')">Xoá</button>
+            </div>
+          </div>
+          <div class="grid3">
+            <input type="number" step="any" id="lat-${esc(w)}" placeholder="Lat" value="${esc(c.lat)}" />
+            <input type="number" step="any" id="lng-${esc(w)}" placeholder="Lng" value="${esc(c.lng)}" />
+            <input type="number" min="50" max="200" id="rad-${esc(w)}" value="${esc(c.radiusM || 80)}" />
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function saveGpsConfig() {
+      const cfg = loadGpsCfg();
+      warehouses.forEach(w => {
+        cfg[w] = {
+          lat: document.getElementById(`lat-${w}`).value.trim(),
+          lng: document.getElementById(`lng-${w}`).value.trim(),
+          radiusM: Math.min(200, Math.max(50, Number(document.getElementById(`rad-${w}`).value) || 80))
+        };
+      });
+      localStorage.setItem(KEY_GPS, JSON.stringify(cfg));
+      setBanner('Đã lưu GPS các kho.', 'ok');
+    }
+    function grabGpsFor(wh) {
+      if (!('geolocation' in navigator) || location.protocol === 'file:') return setBanner('Cần HTTPS để lấy GPS chuẩn.', 'warn');
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById(`lat-${wh}`).value = pos.coords.latitude.toFixed(6);
+        document.getElementById(`lng-${wh}`).value = pos.coords.longitude.toFixed(6);
+        saveGpsConfig();
+      }, err => setBanner('Lỗi GPS: ' + err.message, 'err'), { enableHighAccuracy: true, maximumAge: 0 });
+    }
+    function distM(a, b, c, d) {
+      const R = 6371000, r = x => x * Math.PI / 180;
+      const x = Math.sin(r(c-a)/2)**2 + Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
+    }
+    function detectGpsWarehouse() {
+      const el = document.getElementById('autoGpsText');
+      if (!('geolocation' in navigator) || location.protocol === 'file:') { el.textContent = 'GPS: không khả dụng (file://)'; return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        const acc = Math.round(accuracy);
+        lastGps = { lat: latitude, lng: longitude, acc, mapsUrl: `https://maps.google.com/?q=${latitude.toFixed(6)},${longitude.toFixed(6)}` };
+        el.textContent = `GPS: ±${acc}m`;
+        const cfg = loadGpsCfg();
+        let best = null;
+        warehouses.forEach(w => {
+          const c = cfg[w]; if (!c || c.lat === '' || c.lng === '') return;
+          const rad = Math.min(200, Math.max(50, Number(c.radiusM) || 80));
+          const d = distM(latitude, longitude, Number(c.lat), Number(c.lng));
+          if (d <= rad && acc <= Math.max(35, rad) && (!best || d < best.d)) best = { wh: w, d };
+        });
+        if (best && !document.getElementById('plateInput').value.trim()) {
+          currentResolved.warehouse = best.wh;
+          document.getElementById('autoWhText').textContent = `${best.wh} (GPS)`;
+        }
+      }, () => { el.textContent = 'GPS: tắt/lỗi'; }, { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 });
+    }
 
-    document.getElementById('cropStage').addEventListener('pointerdown', (e) => {
-      if (!sourceImgEl) return;
-      const isHandle = e.target.id === 'cropHandle';
-      if (!isHandle && e.target !== document.getElementById('cropBox')) return;
-      e.preventDefault();
-      dragState = { mode: isHandle ? 'resize' : 'move', startX: e.clientX, startY: e.clientY, startCrop: { ...cropNorm }, r: getDisplayedImageRect() };
-      document.getElementById('cropStage').setPointerCapture(e.pointerId);
+    function parseBooking(text) {
+      return String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+        const p = l.split(/\t|\||;|,/).map(s => s.trim());
+        const plate = (p[0] || '').toUpperCase();
+        if (!normPlate(plate)) return null;
+        const hasDate = /(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}|\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})/.test(p[1] || '');
+        if (hasDate) {
+          const c3 = (p[3] || '').toUpperCase();
+          const hasRoute = p.length >= 5 && !warehouses.includes(c3) && Boolean(p[3]);
+          return { plate, key: normPlate(plate), date: normDate(p[1]), time: p[2] || '', route: hasRoute ? p[3] : '', warehouse: (hasRoute ? p[4] : p[3] || '').toUpperCase(), note: (hasRoute ? p.slice(5) : p.slice(4)).join(' - ') };
+        }
+        return { plate, key: normPlate(plate), date: todayStr(), time: p[1] || '', route: p[2] || '', warehouse: (p[3] || '').toUpperCase(), note: p.slice(4).join(' - ') };
+      }).filter(Boolean);
+    }
+    function loadBooking() {
+      const txt = localStorage.getItem(KEY_BK) || '';
+      document.getElementById('bookingTextInput').value = txt;
+      bookingRows = parseBooking(txt);
+      document.getElementById('bookingBadge').textContent = `${bookingRows.length} chuyến`;
+    }
+    function saveBooking() { localStorage.setItem(KEY_BK, document.getElementById('bookingTextInput').value); loadBooking(); autoResolve(); renderList(); setBanner('Đã lưu booking.', 'ok'); }
+    function clearBooking() { localStorage.removeItem(KEY_BK); loadBooking(); autoResolve(); renderList(); }
+    function downloadTemplate() {
+      const csv = '\uFEFFBiển số,Ngày,Giờ,Tuyến,Kho,Ghi chú\n61H-07133,02/01/2027,08:00,3F -> Kho ABA,3FF,Chuyến 1\n61H-07133,02/01/2027,14:30,3F -> Ecv,3FQ,Chuyến 2\n';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'mau_booking.csv'; a.click();
+    }
+    document.getElementById('bookingFileInput').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const lines = (await f.text()).replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const rows = lines.filter((l, i) => !(i === 0 && /biển\s*số|plate/i.test(l))).map(l => l.split(/\t|,|;/).map(c => c.replace(/^"|"$/g, '').trim()).join(' | '));
+      document.getElementById('bookingTextInput').value = [document.getElementById('bookingTextInput').value.trim(), ...rows].filter(Boolean).join('\n');
+      saveBooking(); e.target.value = '';
     });
-    document.getElementById('cropStage').addEventListener('pointermove', (e) => {
-      if (!dragState) return;
-      const dx = (e.clientX - dragState.startX) / Math.max(1, dragState.r.drawW);
-      const dy = (e.clientY - dragState.startY) / Math.max(1, dragState.r.drawH);
-      const s = dragState.startCrop;
-      if (dragState.mode === 'move') {
-        cropNorm.x = Math.min(Math.max(0, s.x + dx), 1 - s.w);
-        cropNorm.y = Math.min(Math.max(0, s.y + dy), 1 - s.h);
-      } else {
-        cropNorm.w = Math.min(Math.max(0.18, s.w + dx), 1 - s.x);
-        cropNorm.h = Math.min(Math.max(0.12, s.h + dy), 1 - s.y);
+
+    function evalTime(timeStr, dateStr, baseDate = new Date()) {
+      const m = String(timeStr || '').match(/(\d{1,2})\s*[:hH]\s*(\d{1,2})?/);
+      if (!m) return { label: 'Chưa rõ giờ', cls: 'warn', diff: 0 };
+      const bDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), +m[1], +(m[2] || 0), 0);
+      const diff = Math.round((baseDate - bDate) / 60000);
+      const dNorm = normDate(dateStr || '');
+      const dayTag = dNorm && dNorm !== todayStr() ? ` (${dNorm})` : '';
+      if (diff > 0) return { label: `Trễ ${diff} phút${dayTag}`, cls: diff > 30 ? 'err' : 'warn', diff };
+      if (diff < 0) return { label: `Sớm ${Math.abs(diff)} phút${dayTag}`, cls: 'ok', diff };
+      return { label: `Đúng giờ${dayTag}`, cls: 'ok', diff: 0 };
+    }
+
+    function autoResolve() {
+      const key = normPlate(document.getElementById('plateInput').value);
+      const tripEl = document.getElementById('tripList');
+      const chip = document.getElementById('evalChip');
+      if (!key) {
+        currentResolved = { warehouse: warehouses[0], route: '', evalStatus: 'Chưa có booking', evalCls: 'warn' };
+        document.getElementById('autoWhText').textContent = 'Chờ quét';
+        document.getElementById('autoRouteText').textContent = '—';
+        chip.className = 'chip warn'; chip.textContent = 'Chưa có booking'; tripEl.innerHTML = ''; return;
       }
-      syncCropBox();
-    });
-    document.getElementById('cropStage').addEventListener('pointerup', () => { dragState = null; });
+      const matches = bookingRows.filter(r => r.key === key);
+      if (!matches.length) {
+        currentResolved = { warehouse: warehouses[0], route: '', evalStatus: 'Chưa có booking', evalCls: 'err' };
+        document.getElementById('autoWhText').textContent = warehouses[0];
+        document.getElementById('autoRouteText').textContent = 'Không có tuyến';
+        chip.className = 'chip err'; chip.textContent = 'Chưa có booking'; tripEl.innerHTML = ''; return;
+      }
+      const now = new Date();
+      const todayMatches = matches.filter(r => !r.date || r.date === todayStr());
+      const pool = todayMatches.length ? todayMatches : matches;
+      let bestItem = pool[0], bestAbs = Infinity;
+      pool.forEach(t => {
+        const d = Math.abs(evalTime(t.time, t.date, now).diff);
+        if (d < bestAbs) { bestAbs = d; bestItem = t; }
+      });
+      const bestIdx = matches.indexOf(bestItem);
+      selectTrip(bestIdx, key, matches);
+      tripEl.innerHTML = matches.map((t, i) => {
+        const st = evalTime(t.time, t.date, now);
+        return `<div class="trip-item ${i === bestIdx ? 'active' : ''}" onclick="selectTrip(${i},'${key}')">
+          <span>${esc(t.date)} ${esc(t.time)} • <strong>${esc(t.route || '—')}</strong> (${esc(t.warehouse || '')})</span>
+          <span class="chip ${st.cls}">${esc(st.label)}</span>
+        </div>`;
+      }).join('');
+    }
 
-    function compressImage(file, maxWidth, quality) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
+    function selectTrip(idx, key, presetMatches) {
+      const matches = presetMatches || bookingRows.filter(r => r.key === key);
+      const t = matches[idx]; if (!t) return;
+      const st = evalTime(t.time, t.date, new Date());
+      currentResolved = { warehouse: t.warehouse || warehouses[0], route: t.route || '', evalStatus: st.label, evalCls: st.cls };
+      document.getElementById('autoWhText').textContent = currentResolved.warehouse;
+      document.getElementById('autoRouteText').textContent = currentResolved.route || '—';
+      const chip = document.getElementById('evalChip');
+      chip.className = `chip ${st.cls}`; chip.textContent = st.label;
+      document.querySelectorAll('.trip-item').forEach((el, i) => el.classList.toggle('active', i === idx));
+    }
+
+    document.getElementById('cameraInput').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      detectGpsWarehouse();
+      const compressed = await compress(f, 1000, 0.72);
+      showPreview(compressed);
+      await runOCR(compressed);
+    });
+    function compress(file, maxW, q) {
+      return new Promise(res => {
+        const r = new FileReader();
+        r.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * scale);
-            c.height = Math.round(img.height * scale);
+            const s = Math.min(1, maxW / img.width), c = document.createElement('canvas');
+            c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            resolve(c.toDataURL('image/jpeg', quality));
+            res(c.toDataURL('image/jpeg', q));
           };
-          img.onerror = reject;
           img.src = ev.target.result;
         };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+        r.readAsDataURL(file);
       });
     }
-
-    function getCroppedJpeg(maxW = 1000, quality = 0.85) {
-      const sx = Math.max(0, Math.round(cropNorm.x * sourceImgEl.naturalWidth));
-      const sy = Math.max(0, Math.round(cropNorm.y * sourceImgEl.naturalHeight));
-      const sw = Math.max(40, Math.round(cropNorm.w * sourceImgEl.naturalWidth));
-      const sh = Math.max(24, Math.round(cropNorm.h * sourceImgEl.naturalHeight));
-      const scale = Math.min(1, maxW / sw);
-      const c = document.createElement('canvas');
-      c.width = Math.round(sw * scale);
-      c.height = Math.round(sh * scale);
-      c.getContext('2d').drawImage(sourceImgEl, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', quality);
-    }
-
-    async function runOCR() {
-      const url = getScriptUrl();
-      if (!sourceImgEl) return setBanner('Hãy chụp hoặc chọn ảnh trước.', 'warn');
-      if (!url) return setBanner('Chưa lưu link Apps Script.', 'err');
-      if (isScanning) return;
-      isScanning = true;
-
-      const btn = document.getElementById('ocrBtn');
-      const wrap = document.getElementById('ocrProgressWrap');
-      const bar = document.getElementById('ocrProgressBar');
-      btn.disabled = true; wrap.style.display = 'block'; bar.style.width = '45%';
-      setBanner('Đang quét biển số bằng Gemini Flash...', 'info');
-
+    async function runOCR(imgData) {
+      const url = getScriptUrl(); if (!url || !imgData) return;
+      setBanner('Đang quét biển số...', 'info');
       try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'ocr', imageBase64: getCroppedJpeg(1000, 0.85) })
-        });
-        const data = await res.json();
-        bar.style.width = '100%';
-        if (!data.ok) throw new Error(data.error || 'OCR thất bại');
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ocr', imageBase64: imgData }) });
+        const data = await res.json(); if (!data.ok) throw new Error(data.error || 'OCR lỗi');
         const plate = String(data.plate || data.text || '').trim().toUpperCase();
-        if (plate) {
-          document.getElementById('plateInput').value = plate;
-          setBanner(`Đã đọc: ${plate} — kiểm tra lại rồi bấm Đăng tài.`, 'ok');
-        } else {
-          setBanner('Chưa đọc rõ biển số, nhập tay rồi bấm Đăng tài.', 'warn');
-        }
-      } catch (err) {
-        setBanner('Lỗi OCR: ' + err.message, 'err');
-      } finally {
-        isScanning = false; btn.disabled = false;
-        setTimeout(() => { wrap.style.display = 'none'; bar.style.width = '0%'; }, 400);
-      }
+        if (plate) { document.getElementById('plateInput').value = plate; autoResolve(); setBanner(`Đã đọc ${plate} • ${currentResolved.warehouse} • ${currentResolved.evalStatus}`, 'ok'); }
+      } catch (err) { setBanner('Lỗi OCR: ' + err.message, 'err'); }
     }
 
     async function submitRecord() {
       const url = getScriptUrl();
       const plate = document.getElementById('plateInput').value.trim().toUpperCase();
-      const warehouse = document.getElementById('warehouseInput').value;
-      const note = document.getElementById('noteInput').value.trim();
-      if (!url) return setBanner('Chưa lưu link Apps Script.', 'err');
-      if (!plate) return setBanner('Vui lòng nhập biển số xe.', 'err');
-
-      const btn = document.getElementById('saveBtn');
-      btn.disabled = true;
-      setBanner('Đang lưu lên Google Sheets & Drive...', 'info');
+      if (!url || !plate) return setBanner('Thiếu biển số hoặc link.', 'err');
+      const gpsTag = lastGps ? `[GPS ${lastGps.lat.toFixed(6)},${lastGps.lng.toFixed(6)} ±${lastGps.acc}m]` : '';
+      const bkTag = `[BK ${currentResolved.route || '—'} | ${currentResolved.evalStatus}]`;
+      const extra = document.getElementById('noteInput').value.trim();
+      const note = [extra, bkTag, gpsTag].filter(Boolean).join(' ');
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ plate, warehouse, note, imageBase64: uploadBase64 })
+          body: JSON.stringify({
+            plate, warehouse: currentResolved.warehouse, route: currentResolved.route,
+            evalStatus: currentResolved.evalStatus,
+            gps: lastGps ? `${lastGps.lat.toFixed(6)},${lastGps.lng.toFixed(6)} (±${lastGps.acc}m)` : '',
+            mapsUrl: lastGps ? lastGps.mapsUrl : '',
+            note, imageBase64: uploadBase64
+          })
         });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Lỗi lưu dữ liệu');
-
-        document.getElementById('plateInput').value = '';
-        document.getElementById('noteInput').value = '';
-        document.getElementById('cameraInput').value = '';
-        document.getElementById('cropStage').style.display = 'none';
-        document.getElementById('cropToolbar').style.display = 'none';
-        uploadBase64 = ''; sourceImgEl = null;
-
-        if (data.item) { allItems.unshift(data.item); renderList(); }
-        else { await loadList(); }
-        setBanner(`Đã đăng tài xe ${data.item?.plate || plate} (${data.item?.warehouse || warehouse})`, 'ok');
-      } catch (err) {
-        setBanner('Lỗi đồng bộ: ' + err.message, 'err');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function resetFilters() {
-      document.getElementById('searchInput').value = '';
-      document.getElementById('filterWarehouse').value = 'ALL';
-      renderList();
+        const data = await res.json(); if (!data.ok) throw new Error(data.error || 'Lỗi lưu');
+        document.getElementById('plateInput').value = ''; document.getElementById('noteInput').value = ''; clearPreview();
+        autoResolve();
+        if (data.item) { allItems.unshift(data.item); renderList(); } else await loadList();
+        setBanner(`Đã lưu ${plate} (${currentResolved.warehouse} • ${currentResolved.evalStatus})`, 'ok');
+      } catch (err) { setBanner('Lỗi lưu: ' + err.message, 'err'); }
     }
 
     async function loadList() {
-      const url = getScriptUrl();
-      const dot = document.getElementById('envDot');
-      const txt = document.getElementById('envText');
-      if (!url) return;
       try {
-        const res = await fetch(url);
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Lỗi tải dữ liệu');
+        const res = await fetch(getScriptUrl()), data = await res.json();
         allItems = data.items || [];
-        dot.className = 'dot';
-        txt.textContent = 'Đã kết nối Apps Script';
+        document.getElementById('envDot').className = 'dot'; document.getElementById('envText').textContent = 'Đã kết nối Apps Script';
         renderList();
-      } catch (err) {
-        dot.className = 'dot warn';
-        txt.textContent = 'Mất kết nối';
-        document.getElementById('recordList').innerHTML = `<div class="meta-txt" style="text-align:center;padding:18px 0;">Không tải được dữ liệu: ${escapeHtml(err.message)}</div>`;
-      }
+      } catch (e) { document.getElementById('envDot').className = 'dot warn'; document.getElementById('envText').textContent = 'Mất kết nối'; }
     }
 
     function renderList() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const wh = document.getElementById('filterWarehouse').value;
-      const filtered = allItems.filter(it =>
-        (String(it.plate || '').toLowerCase().includes(q) || String(it.note || '').toLowerCase().includes(q)) &&
-        (wh === 'ALL' || it.warehouse === wh)
-      );
+      const filtered = allItems.filter(it => JSON.stringify(it).toLowerCase().includes(q));
       document.getElementById('countBadge').textContent = `${filtered.length} xe`;
-      const listEl = document.getElementById('recordList');
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="meta-txt" style="text-align:center;padding:18px 0;">Chưa có bản ghi phù hợp.</div>';
-        return;
-      }
-      listEl.innerHTML = filtered.map((it, idx) => {
-        const showThumb = idx < THUMB_LIMIT && !!it.fileId;
-        const thumbUrl = showThumb ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(it.fileId)}&sz=w240` : '';
-        const openClick = it.viewUrl ? `onclick="window.open('${escapeHtml(it.viewUrl)}','_blank')"` : '';
-        return `
-          <div class="item">
-            ${showThumb
-              ? `<img class="thumb" loading="lazy" decoding="async" src="${thumbUrl}" alt="${escapeHtml(it.plate)}" ${openClick} />`
-              : `<div class="thumb" ${openClick}>${it.fileId ? 'Ảnh cũ' : 'No img'}</div>`
-            }
-            <div class="info">
-              <div class="plate-line">
-                <span class="plate-txt">${escapeHtml(it.plate)}</span>
-                ${it.warehouse ? `<span class="wh-tag">${escapeHtml(it.warehouse)}</span>` : ''}
-              </div>
-              <div class="meta-txt">${escapeHtml(it.time)}</div>
-              ${it.note ? `<div class="note-txt">${escapeHtml(it.note)}</div>` : ''}
+      document.getElementById('recordList').innerHTML = filtered.map((it, idx) => {
+        const note = String(it.note || '');
+        const gpsM = note.match(/\[GPS\s*([-\d.]+),([-\d.]+)\s*(?:±(\d+)m)?\]/);
+        const mapUrl = it.mapsUrl || (gpsM ? `https://maps.google.com/?q=${gpsM[1]},${gpsM[2]}` : '');
+        const bkM = note.match(/\[BK\s*([^|\]]+?)\s*\|\s*([^\]]+)\]/);
+        const route = it.route || (bkM ? bkM[1].trim() : '');
+        const evalTxt = it.evalStatus || (bkM ? bkM[2].trim() : '');
+        const cls = /Trễ|Chưa có/i.test(evalTxt) ? 'err' : 'ok';
+        const thumbSrc = idx < 3 && it.fileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(it.fileId)}&sz=w240` : '';
+        const thumb = thumbSrc ? `<img class="thumb" loading="lazy" src="${thumbSrc}" onclick="openLightbox('${esc(it.viewUrl || thumbSrc)}')" />` : `<div class="thumb">${it.fileId ? 'Ảnh' : 'No'}</div>`;
+        return `<div class="item">
+          ${thumb}
+          <div class="info">
+            <div><span class="plate-txt">${esc(it.plate)}</span> <span class="chip info">${esc(it.warehouse || '')}</span></div>
+            <div class="meta-txt">${esc(it.time || '')}${route ? ' • Tuyến: ' + esc(route) : ''}</div>
+            <div class="meta-txt">${gpsM ? `GPS: ${gpsM[1]}, ${gpsM[2]}${gpsM[3] ? ` (±${gpsM[3]}m)` : ''}` : (it.gps ? 'GPS: ' + esc(it.gps) : '')}</div>
+          </div>
+          <div class="right-col">
+            ${evalTxt ? `<span class="chip ${cls}">${esc(evalTxt)}</span>` : ''}
+            <div style="display:flex;gap:4px;">
+              ${mapUrl ? `<a class="mini-btn" href="${esc(mapUrl)}" target="_blank">Map</a>` : ''}
+              ${it.viewUrl ? `<a class="mini-btn" href="${esc(it.viewUrl)}" target="_blank">Xem</a>` : ''}
             </div>
-            <div class="actions">
-              <button class="mini-btn" type="button" onclick="copyText('${escapeHtml(it.plate)}')">Copy</button>
-              ${it.viewUrl ? `<a class="mini-btn" href="${escapeHtml(it.viewUrl)}" target="_blank">Xem</a>` : ''}
-              ${it.downloadUrl ? `<a class="mini-btn" href="${escapeHtml(it.downloadUrl)}" target="_blank">Tải</a>` : ''}
-            </div>
-          </div>`;
-      }).join('');
+          </div>
+        </div>`;
+      }).join('') || '<div class="meta-txt" style="text-align:center;padding:18px 0;">Chưa có dữ liệu.</div>';
     }
 
-    function exportCSV() {
-      if (!allItems.length) return setBanner('Chưa có dữ liệu xuất CSV.', 'warn');
-      const rows = [['Thời gian', 'Biển số xe', 'Kho', 'Ghi chú', 'Link xem ảnh', 'Link tải ảnh']];
-      allItems.forEach(it => rows.push([it.time, it.plate, it.warehouse, it.note, it.viewUrl, it.downloadUrl]));
-      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `dang_tai_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
+    function switchTab(t) {
+      ['scan','list','cfg'].forEach(x => { document.getElementById('view-'+x).classList.toggle('active', x===t); document.getElementById('nav-'+x).classList.toggle('active', x===t); });
+      if (t === 'scan') detectGpsWarehouse();
     }
+    function saveScriptUrl() { localStorage.setItem(KEY_URL, document.getElementById('scriptUrlInput').value.trim()); loadList(); }
+    function resetScriptUrl() { localStorage.removeItem(KEY_URL); document.getElementById('scriptUrlInput').value = DEFAULT_SCRIPT_URL; loadList(); }
+    function setBanner(msg, type) { const el = document.getElementById('statusBanner'); el.textContent = msg; el.className = 'banner show ' + (type || 'info'); }
 
-    function copyText(t) { navigator.clipboard?.writeText(t).then(() => setBanner(`Đã copy: ${t}`, 'ok')).catch(() => {}); }
-    function setBanner(msg, type) {
-      const el = document.getElementById('statusBanner');
-      el.textContent = msg;
-      el.className = 'banner show ' + (type || 'info');
-    }
-    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-
-    initWarehouses();
-    checkOrigin();
+    loadWh(); loadGpsCfg(); renderGpsUI(); loadBooking();
     document.getElementById('scriptUrlInput').value = getScriptUrl();
-    updateCfgBadge();
-    loadList();
-
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
+    if (location.protocol === 'file:') { const b = document.getElementById('originBanner'); b.textContent = 'Đang mở file://: GPS bị chặn. Mở qua GitHub Pages (HTTPS) để lấy GPS chuẩn.'; b.className = 'banner warn show'; }
+    loadList(); detectGpsWarehouse(); autoResolve();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
 </html>
