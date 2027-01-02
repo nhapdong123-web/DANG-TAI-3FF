@@ -39,7 +39,7 @@
     .cam-drop span.small { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
     .preview-wrap { margin-top: 10px; display: none; }
     .preview-wrap.show { display: block; }
-    .preview-img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 14px; background: #05080f; border: 1px solid var(--line); display: block; cursor: zoom-in; }
+    .preview-img { width: 100%; max-height: 250px; object-fit: contain; border-radius: 14px; background: #05080f; border: 1px solid var(--line); display: block; cursor: zoom-in; }
     .preview-actions { display: flex; gap: 8px; margin-top: 8px; }
     .plate-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
     input, textarea { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 0.96rem; background: var(--surface-2); color: var(--ink); }
@@ -52,6 +52,7 @@
     .trip-item.active { border-color: var(--accent); background: var(--accent-soft); }
     .btn { border: none; border-radius: 12px; padding: 11px 14px; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn-primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #05080f; width: 100%; margin-top: 12px; padding: 14px; font-size: 1rem; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-soft { background: var(--accent-soft); color: var(--accent); }
     .btn-outline { background: var(--surface-2); color: var(--ink); border: 1.5px solid var(--line); }
     .banner { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; display: none; }
@@ -60,6 +61,7 @@
     .banner.err { background: var(--err-soft); color: var(--err); }
     .banner.warn { background: var(--warn-soft); color: var(--warn); }
     .banner.info { background: var(--accent-soft); color: var(--accent); }
+    .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .list { display: grid; gap: 8px; margin-top: 10px; }
     .item { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; background: var(--surface-2); }
     .thumb { width: 66px; height: 50px; object-fit: cover; border-radius: 10px; background: #05080f; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--muted); cursor: pointer; }
@@ -100,7 +102,7 @@
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
         <button class="cam-drop" type="button" onclick="document.getElementById('cameraInput').click()">
           📷 Chụp hoặc chọn ảnh biển số
-          <span class="small">Hiện ảnh xem trước cho bảo vệ đối chiếu, tự nhận kho, tuyến &amp; GPS</span>
+          <span class="small">Tự nhận kho, tự chọn tuyến gần giờ nhất, đối chiếu đúng/sai kho booking</span>
         </button>
 
         <div class="preview-wrap" id="previewWrap">
@@ -120,11 +122,11 @@
         <div class="auto-box">
           <div class="auto-line">
             <span>Kho tự nhận: <strong id="autoWhText">Chờ quét</strong></span>
-            <span class="chip warn" id="evalChip">Chưa có booking</span>
+            <span class="chip warn" id="whCheckChip">Chưa đối chiếu</span>
           </div>
           <div class="auto-line">
             <span>Tuyến gần nhất: <strong id="autoRouteText">—</strong></span>
-            <span class="meta-txt" id="autoGpsText">GPS: đang lấy...</span>
+            <span class="chip warn" id="evalChip">Chưa có booking</span>
           </div>
           <div class="trip-list" id="tripList"></div>
         </div>
@@ -142,7 +144,15 @@
       <div class="card">
         <div class="action-row" style="margin-top:0;">
           <input type="search" id="searchInput" placeholder="Tìm biển số / kho / tuyến / đánh giá..." oninput="renderList()" />
-          <button class="btn btn-outline" type="button" onclick="loadList()">Làm mới</button>
+          <button class="btn btn-outline" type="button" onclick="syncAll()">Làm mới</button>
+        </div>
+        <div class="filter-grid">
+          <input type="date" id="fromDateInput" onchange="renderList()" title="Từ ngày" />
+          <input type="date" id="toDateInput" onchange="renderList()" title="Đến ngày" />
+        </div>
+        <div class="action-row">
+          <button class="btn btn-outline" type="button" onclick="clearDateFilter()">Xoá lọc ngày</button>
+          <button class="btn btn-soft" type="button" onclick="exportLightCSV()">Xuất CSV nhẹ (không link)</button>
         </div>
         <div class="list" id="recordList"><div class="meta-txt" style="text-align:center;padding:18px 0;">Đang tải...</div></div>
       </div>
@@ -159,19 +169,19 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><span class="card-label">Kho vận hành &amp; GPS (50–120m)</span></div>
+        <div class="card-head"><span class="card-label">Kho vận hành &amp; dò kho ngầm (50–120m)</span></div>
         <div class="action-row" style="margin-top:0;margin-bottom:8px;">
           <input type="text" id="newWhInput" placeholder="Thêm mã kho (VD: 3FF, 3FQ, 3FP, ABA)" />
           <button class="btn btn-soft" type="button" onclick="addWarehouse()">+ Thêm</button>
         </div>
         <div id="gpsList" style="display:grid;gap:8px;"></div>
         <div class="action-row">
-          <button class="btn btn-soft" type="button" onclick="saveGpsConfig()">Lưu GPS</button>
+          <button class="btn btn-soft" type="button" onclick="saveGpsConfig()">Lưu cấu hình kho</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><span class="card-label">Danh sách Booking</span><span class="chip" id="bookingBadge">0 chuyến</span></div>
+        <div class="card-head"><span class="card-label">Danh sách Booking (đồng bộ Sheet Bookings)</span><span class="chip" id="bookingBadge">0 chuyến</span></div>
         <div class="meta-txt" style="margin-bottom:6px;">Định dạng: <strong>Biển số | Ngày (dd/mm/yyyy) | Giờ (HH:mm) | Tuyến | Kho | Ghi chú</strong></div>
         <input type="file" id="bookingFileInput" accept=".csv,.txt,.tsv" hidden />
         <div class="action-row" style="margin-top:0;margin-bottom:8px;">
@@ -180,7 +190,7 @@
         </div>
         <textarea id="bookingTextInput" placeholder="61H-07133 | 02/01/2027 | 08:00 | 3F -> Kho ABA | 3FF | Chuyến 1&#10;61H-07133 | 02/01/2027 | 14:30 | 3F -> Ecv | 3FQ | Chuyến 2"></textarea>
         <div class="action-row">
-          <button class="btn btn-soft" type="button" onclick="saveBooking()">Lưu booking</button>
+          <button class="btn btn-soft" type="button" onclick="saveBooking()">Lưu &amp; đồng bộ Sheets</button>
           <button class="btn btn-outline" type="button" onclick="clearBooking()">Xoá</button>
         </div>
       </div>
@@ -211,8 +221,17 @@
     let bookingRows = [];
     let allItems = [];
     let uploadBase64 = '';
-    let lastGps = null;
-    let currentResolved = { warehouse: DEFAULT_WH[0], route: '', evalStatus: 'Chưa có booking', evalCls: 'warn' };
+    let gpsWarehouse = DEFAULT_WH[0];
+    let lastSubmit = { plate: '', at: 0 };
+    let currentResolved = {
+      warehouse: DEFAULT_WH[0],
+      bookingWarehouse: '',
+      whCheck: 'Chưa có booking',
+      whCheckCls: 'warn',
+      route: '',
+      evalStatus: 'Chưa có booking',
+      evalCls: 'warn'
+    };
 
     const getScriptUrl = () => (localStorage.getItem(KEY_URL) || DEFAULT_SCRIPT_URL).trim();
     const normPlate = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -230,32 +249,26 @@
       if (m) return `${m[3].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[1]}`;
       return s;
     }
-
-    function openLightbox(src) {
-      if (!src) return;
-      document.getElementById('lightboxImg').src = src;
-      document.getElementById('lightbox').classList.add('show');
+    function ddmmyyyyToIso(ddmmyyyy) {
+      const m = String(ddmmyyyy || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
     }
-    function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
 
+    function openLightbox(src) { if (!src) return; document.getElementById('lightboxImg').src = src; document.getElementById('lightbox').classList.add('show'); }
+    function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
     function showPreview(dataUrl) {
       uploadBase64 = dataUrl || '';
-      const wrap = document.getElementById('previewWrap');
-      const img = document.getElementById('previewImg');
+      const wrap = document.getElementById('previewWrap'), img = document.getElementById('previewImg');
       if (!uploadBase64) { wrap.classList.remove('show'); img.src = ''; return; }
-      img.src = uploadBase64;
-      wrap.classList.add('show');
+      img.src = uploadBase64; wrap.classList.add('show');
     }
     function clearPreview() { document.getElementById('cameraInput').value = ''; showPreview(''); }
     function rotatePreview() {
       if (!uploadBase64) return;
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = img.naturalHeight; c.height = img.naturalWidth;
-        const ctx = c.getContext('2d');
-        ctx.translate(c.width / 2, c.height / 2);
-        ctx.rotate(Math.PI / 2);
+        const c = document.createElement('canvas'); c.width = img.naturalHeight; c.height = img.naturalWidth;
+        const ctx = c.getContext('2d'); ctx.translate(c.width / 2, c.height / 2); ctx.rotate(Math.PI / 2);
         ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
         showPreview(c.toDataURL('image/jpeg', 0.78));
       };
@@ -305,7 +318,7 @@
         };
       });
       localStorage.setItem(KEY_GPS, JSON.stringify(cfg));
-      setBanner('Đã lưu GPS các kho.', 'ok');
+      setBanner('Đã lưu cấu hình kho.', 'ok');
     }
     function grabGpsFor(wh) {
       if (!('geolocation' in navigator) || location.protocol === 'file:') return setBanner('Cần HTTPS để lấy GPS chuẩn.', 'warn');
@@ -321,26 +334,19 @@
       return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
     }
     function detectGpsWarehouse() {
-      const el = document.getElementById('autoGpsText');
-      if (!('geolocation' in navigator) || location.protocol === 'file:') { el.textContent = 'GPS: không khả dụng (file://)'; return; }
+      if (!('geolocation' in navigator) || location.protocol === 'file:') return;
       navigator.geolocation.getCurrentPosition(pos => {
         const { latitude, longitude, accuracy } = pos.coords;
-        const acc = Math.round(accuracy);
-        lastGps = { lat: latitude, lng: longitude, acc, mapsUrl: `https://maps.google.com/?q=${latitude.toFixed(6)},${longitude.toFixed(6)}` };
-        el.textContent = `GPS: ±${acc}m`;
         const cfg = loadGpsCfg();
         let best = null;
         warehouses.forEach(w => {
           const c = cfg[w]; if (!c || c.lat === '' || c.lng === '') return;
           const rad = Math.min(200, Math.max(50, Number(c.radiusM) || 80));
           const d = distM(latitude, longitude, Number(c.lat), Number(c.lng));
-          if (d <= rad && acc <= Math.max(35, rad) && (!best || d < best.d)) best = { wh: w, d };
+          if (d <= rad && accuracy <= Math.max(35, rad) && (!best || d < best.d)) best = { wh: w, d };
         });
-        if (best && !document.getElementById('plateInput').value.trim()) {
-          currentResolved.warehouse = best.wh;
-          document.getElementById('autoWhText').textContent = `${best.wh} (GPS)`;
-        }
-      }, () => { el.textContent = 'GPS: tắt/lỗi'; }, { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 });
+        if (best) { gpsWarehouse = best.wh; autoResolve(); }
+      }, () => {}, { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 });
     }
 
     function parseBooking(text) {
@@ -357,14 +363,74 @@
         return { plate, key: normPlate(plate), date: todayStr(), time: p[1] || '', route: p[2] || '', warehouse: (p[3] || '').toUpperCase(), note: p.slice(4).join(' - ') };
       }).filter(Boolean);
     }
-    function loadBooking() {
-      const txt = localStorage.getItem(KEY_BK) || '';
-      document.getElementById('bookingTextInput').value = txt;
-      bookingRows = parseBooking(txt);
+
+    function renderBookingTextarea() {
+      document.getElementById('bookingTextInput').value = bookingRows
+        .map(b => [b.plate, b.date, b.time, b.route, b.warehouse, b.note].filter(Boolean).join(' | '))
+        .join('\n');
       document.getElementById('bookingBadge').textContent = `${bookingRows.length} chuyến`;
     }
-    function saveBooking() { localStorage.setItem(KEY_BK, document.getElementById('bookingTextInput').value); loadBooking(); autoResolve(); renderList(); setBanner('Đã lưu booking.', 'ok'); }
-    function clearBooking() { localStorage.removeItem(KEY_BK); loadBooking(); autoResolve(); renderList(); }
+
+    function loadBookingCache() {
+      const txt = localStorage.getItem(KEY_BK) || '';
+      bookingRows = parseBooking(txt);
+      renderBookingTextarea();
+    }
+
+    async function loadBookingsFromServer() {
+      const url = getScriptUrl(); if (!url) return;
+      try {
+        const res = await fetch(`${url}?action=bookings`);
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.bookings) && data.bookings.length) {
+          bookingRows = data.bookings.map(b => ({
+            plate: String(b.plate || '').toUpperCase(),
+            key: normPlate(b.plate || b.key),
+            date: normDate(b.date),
+            time: String(b.time || ''),
+            route: String(b.route || ''),
+            warehouse: String(b.warehouse || '').toUpperCase(),
+            note: String(b.note || '')
+          })).filter(b => b.key);
+          localStorage.setItem(KEY_BK, bookingRows.map(b => [b.plate, b.date, b.time, b.route, b.warehouse, b.note].join(' | ')).join('\n'));
+          renderBookingTextarea();
+          autoResolve();
+          renderList();
+        }
+      } catch (e) {}
+    }
+
+    async function saveBooking() {
+      bookingRows = parseBooking(document.getElementById('bookingTextInput').value);
+      localStorage.setItem(KEY_BK, bookingRows.map(b => [b.plate, b.date, b.time, b.route, b.warehouse, b.note].join(' | ')).join('\n'));
+      renderBookingTextarea();
+      autoResolve();
+      renderList();
+
+      const url = getScriptUrl(); if (!url) return setBanner('Đã lưu booking cục bộ.', 'ok');
+      setBanner('Đang đồng bộ Booking lên Google Sheets...', 'info');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'save_bookings', mode: 'replace', bookings: bookingRows })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Lỗi lưu booking');
+        setBanner(`Đã đồng bộ ${data.saved || bookingRows.length} chuyến lên sheet Bookings.`, 'ok');
+      } catch (err) {
+        setBanner('Lưu cục bộ OK, lỗi đồng bộ Sheets: ' + err.message, 'warn');
+      }
+    }
+
+    function clearBooking() {
+      localStorage.removeItem(KEY_BK);
+      bookingRows = [];
+      renderBookingTextarea();
+      autoResolve();
+      renderList();
+    }
+
     function downloadTemplate() {
       const csv = '\uFEFFBiển số,Ngày,Giờ,Tuyến,Kho,Ghi chú\n61H-07133,02/01/2027,08:00,3F -> Kho ABA,3FF,Chuyến 1\n61H-07133,02/01/2027,14:30,3F -> Ecv,3FQ,Chuyến 2\n';
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'mau_booking.csv'; a.click();
@@ -374,7 +440,8 @@
       const lines = (await f.text()).replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const rows = lines.filter((l, i) => !(i === 0 && /biển\s*số|plate/i.test(l))).map(l => l.split(/\t|,|;/).map(c => c.replace(/^"|"$/g, '').trim()).join(' | '));
       document.getElementById('bookingTextInput').value = [document.getElementById('bookingTextInput').value.trim(), ...rows].filter(Boolean).join('\n');
-      saveBooking(); e.target.value = '';
+      await saveBooking();
+      e.target.value = '';
     });
 
     function evalTime(timeStr, dateStr, baseDate = new Date()) {
@@ -389,22 +456,48 @@
       return { label: `Đúng giờ${dayTag}`, cls: 'ok', diff: 0 };
     }
 
+    function applyWhCheckChip(warehouse, bookingWh, hasBooking) {
+      const chip = document.getElementById('whCheckChip');
+      if (!hasBooking || !bookingWh) {
+        currentResolved.whCheck = 'Chưa có booking';
+        currentResolved.whCheckCls = 'warn';
+        chip.className = 'chip warn'; chip.textContent = 'Chưa có booking';
+        return;
+      }
+      if (warehouse === bookingWh) {
+        currentResolved.whCheck = 'Đúng kho';
+        currentResolved.whCheckCls = 'ok';
+        chip.className = 'chip ok'; chip.textContent = 'Đúng kho';
+      } else {
+        currentResolved.whCheck = `Sai kho (BK: ${bookingWh})`;
+        currentResolved.whCheckCls = 'err';
+        chip.className = 'chip err'; chip.textContent = `Sai kho (BK: ${bookingWh})`;
+      }
+    }
+
     function autoResolve() {
       const key = normPlate(document.getElementById('plateInput').value);
       const tripEl = document.getElementById('tripList');
-      const chip = document.getElementById('evalChip');
+      const evalChip = document.getElementById('evalChip');
+      const fallbackWh = gpsWarehouse || warehouses[0];
       if (!key) {
-        currentResolved = { warehouse: warehouses[0], route: '', evalStatus: 'Chưa có booking', evalCls: 'warn' };
-        document.getElementById('autoWhText').textContent = 'Chờ quét';
+        currentResolved = { warehouse: fallbackWh, bookingWarehouse: '', whCheck: 'Chưa đối chiếu', whCheckCls: 'warn', route: '', evalStatus: 'Chưa có booking', evalCls: 'warn' };
+        document.getElementById('autoWhText').textContent = fallbackWh;
         document.getElementById('autoRouteText').textContent = '—';
-        chip.className = 'chip warn'; chip.textContent = 'Chưa có booking'; tripEl.innerHTML = ''; return;
+        evalChip.className = 'chip warn'; evalChip.textContent = 'Chưa có booking';
+        applyWhCheckChip(fallbackWh, '', false);
+        tripEl.innerHTML = '';
+        return;
       }
       const matches = bookingRows.filter(r => r.key === key);
       if (!matches.length) {
-        currentResolved = { warehouse: warehouses[0], route: '', evalStatus: 'Chưa có booking', evalCls: 'err' };
-        document.getElementById('autoWhText').textContent = warehouses[0];
+        currentResolved = { warehouse: fallbackWh, bookingWarehouse: '', whCheck: 'Chưa có booking', whCheckCls: 'warn', route: '', evalStatus: 'Chưa có booking', evalCls: 'err' };
+        document.getElementById('autoWhText').textContent = fallbackWh;
         document.getElementById('autoRouteText').textContent = 'Không có tuyến';
-        chip.className = 'chip err'; chip.textContent = 'Chưa có booking'; tripEl.innerHTML = ''; return;
+        evalChip.className = 'chip err'; evalChip.textContent = 'Chưa có booking';
+        applyWhCheckChip(fallbackWh, '', false);
+        tripEl.innerHTML = '';
+        return;
       }
       const now = new Date();
       const todayMatches = matches.filter(r => !r.date || r.date === todayStr());
@@ -429,11 +522,14 @@
       const matches = presetMatches || bookingRows.filter(r => r.key === key);
       const t = matches[idx]; if (!t) return;
       const st = evalTime(t.time, t.date, new Date());
-      currentResolved = { warehouse: t.warehouse || warehouses[0], route: t.route || '', evalStatus: st.label, evalCls: st.cls };
-      document.getElementById('autoWhText').textContent = currentResolved.warehouse;
+      const wh = gpsWarehouse || t.warehouse || warehouses[0];
+      const bkWh = (t.warehouse || '').toUpperCase();
+      currentResolved = { warehouse: wh, bookingWarehouse: bkWh, whCheck: '', whCheckCls: 'warn', route: t.route || '', evalStatus: st.label, evalCls: st.cls };
+      document.getElementById('autoWhText').textContent = wh;
       document.getElementById('autoRouteText').textContent = currentResolved.route || '—';
-      const chip = document.getElementById('evalChip');
-      chip.className = `chip ${st.cls}`; chip.textContent = st.label;
+      const evalChip = document.getElementById('evalChip');
+      evalChip.className = `chip ${st.cls}`; evalChip.textContent = st.label;
+      applyWhCheckChip(wh, bkWh, true);
       document.querySelectorAll('.trip-item').forEach((el, i) => el.classList.toggle('active', i === idx));
     }
 
@@ -467,7 +563,7 @@
         const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ocr', imageBase64: imgData }) });
         const data = await res.json(); if (!data.ok) throw new Error(data.error || 'OCR lỗi');
         const plate = String(data.plate || data.text || '').trim().toUpperCase();
-        if (plate) { document.getElementById('plateInput').value = plate; autoResolve(); setBanner(`Đã đọc ${plate} • ${currentResolved.warehouse} • ${currentResolved.evalStatus}`, 'ok'); }
+        if (plate) { document.getElementById('plateInput').value = plate; autoResolve(); setBanner(`Đã đọc ${plate} • ${currentResolved.warehouse} • ${currentResolved.whCheck}`, 'ok'); }
       } catch (err) { setBanner('Lỗi OCR: ' + err.message, 'err'); }
     }
 
@@ -475,28 +571,41 @@
       const url = getScriptUrl();
       const plate = document.getElementById('plateInput').value.trim().toUpperCase();
       if (!url || !plate) return setBanner('Thiếu biển số hoặc link.', 'err');
-      const gpsTag = lastGps ? `[GPS ${lastGps.lat.toFixed(6)},${lastGps.lng.toFixed(6)} ±${lastGps.acc}m]` : '';
-      const bkTag = `[BK ${currentResolved.route || '—'} | ${currentResolved.evalStatus}]`;
-      const extra = document.getElementById('noteInput').value.trim();
-      const note = [extra, bkTag, gpsTag].filter(Boolean).join(' ');
+      const nowMs = Date.now();
+      if (lastSubmit.plate === plate && nowMs - lastSubmit.at < 20000) {
+        if (!confirm(`Xe ${plate} vừa đăng cách đây vài giây. Vẫn lưu thêm?`)) return;
+      }
+      const btn = document.getElementById('saveBtn');
+      const origText = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Đang lưu...';
+      setBanner('Đang lưu lên Drive & Sheets...', 'info');
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            plate, warehouse: currentResolved.warehouse, route: currentResolved.route,
+            plate,
+            warehouse: currentResolved.warehouse,
+            route: currentResolved.route,
             evalStatus: currentResolved.evalStatus,
-            gps: lastGps ? `${lastGps.lat.toFixed(6)},${lastGps.lng.toFixed(6)} (±${lastGps.acc}m)` : '',
-            mapsUrl: lastGps ? lastGps.mapsUrl : '',
-            note, imageBase64: uploadBase64
+            whCheck: currentResolved.whCheck,
+            note: document.getElementById('noteInput').value.trim(),
+            imageBase64: uploadBase64
           })
         });
         const data = await res.json(); if (!data.ok) throw new Error(data.error || 'Lỗi lưu');
-        document.getElementById('plateInput').value = ''; document.getElementById('noteInput').value = ''; clearPreview();
+        lastSubmit = { plate, at: Date.now() };
+        document.getElementById('plateInput').value = '';
+        document.getElementById('noteInput').value = '';
+        clearPreview();
         autoResolve();
         if (data.item) { allItems.unshift(data.item); renderList(); } else await loadList();
-        setBanner(`Đã lưu ${plate} (${currentResolved.warehouse} • ${currentResolved.evalStatus})`, 'ok');
-      } catch (err) { setBanner('Lỗi lưu: ' + err.message, 'err'); }
+        setBanner(`Đã lưu ${plate} (${currentResolved.warehouse} • ${currentResolved.whCheck} • ${currentResolved.evalStatus})`, 'ok');
+      } catch (err) {
+        setBanner('Lỗi lưu: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = origText;
+      }
     }
 
     async function loadList() {
@@ -508,33 +617,60 @@
       } catch (e) { document.getElementById('envDot').className = 'dot warn'; document.getElementById('envText').textContent = 'Mất kết nối'; }
     }
 
-    function renderList() {
+    async function syncAll() { await Promise.all([loadList(), loadBookingsFromServer()]); }
+
+    function getFilteredItems() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const filtered = allItems.filter(it => JSON.stringify(it).toLowerCase().includes(q));
+      const fromIso = document.getElementById('fromDateInput').value;
+      const toIso = document.getElementById('toDateInput').value;
+      return allItems.filter(it => {
+        const iso = ddmmyyyyToIso(it.date || '');
+        if (fromIso && iso && iso < fromIso) return false;
+        if (toIso && iso && iso > toIso) return false;
+        if (!q) return true;
+        return [it.date, it.time, it.plate, it.warehouse, it.route, it.evalStatus, it.whCheck, it.note].join(' ').toLowerCase().includes(q);
+      });
+    }
+
+    function clearDateFilter() {
+      document.getElementById('fromDateInput').value = '';
+      document.getElementById('toDateInput').value = '';
+      renderList();
+    }
+
+    function exportLightCSV() {
+      const rows = getFilteredItems();
+      if (!rows.length) return setBanner('Không có dữ liệu trong khoảng ngày đã chọn.', 'warn');
+      const header = ['Ngày', 'Giờ', 'Biển số xe', 'Kho', 'Tuyến', 'Đánh giá', 'Kiểm tra kho', 'Ghi chú'];
+      const body = rows.map(it => [it.date, it.time, it.plate, it.warehouse, it.route, it.evalStatus, it.whCheck, it.note]);
+      const csv = '\uFEFF' + [header, ...body].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `bao_cao_dang_tai_${todayStr().replace(/\//g, '-')}.csv`;
+      a.click();
+    }
+
+    function renderList() {
+      const filtered = getFilteredItems();
       document.getElementById('countBadge').textContent = `${filtered.length} xe`;
       document.getElementById('recordList').innerHTML = filtered.map((it, idx) => {
-        const note = String(it.note || '');
-        const gpsM = note.match(/\[GPS\s*([-\d.]+),([-\d.]+)\s*(?:±(\d+)m)?\]/);
-        const mapUrl = it.mapsUrl || (gpsM ? `https://maps.google.com/?q=${gpsM[1]},${gpsM[2]}` : '');
-        const bkM = note.match(/\[BK\s*([^|\]]+?)\s*\|\s*([^\]]+)\]/);
-        const route = it.route || (bkM ? bkM[1].trim() : '');
-        const evalTxt = it.evalStatus || (bkM ? bkM[2].trim() : '');
-        const cls = /Trễ|Chưa có/i.test(evalTxt) ? 'err' : 'ok';
+        const whCheck = String(it.whCheck || '');
+        const whCls = /Sai kho/i.test(whCheck) ? 'err' : (/Đúng kho/i.test(whCheck) ? 'ok' : 'warn');
+        const evalTxt = String(it.evalStatus || '');
+        const evalCls = /Trễ|Chưa có/i.test(evalTxt) ? 'err' : 'ok';
         const thumbSrc = idx < 3 && it.fileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(it.fileId)}&sz=w240` : '';
         const thumb = thumbSrc ? `<img class="thumb" loading="lazy" src="${thumbSrc}" onclick="openLightbox('${esc(it.viewUrl || thumbSrc)}')" />` : `<div class="thumb">${it.fileId ? 'Ảnh' : 'No'}</div>`;
         return `<div class="item">
           ${thumb}
           <div class="info">
             <div><span class="plate-txt">${esc(it.plate)}</span> <span class="chip info">${esc(it.warehouse || '')}</span></div>
-            <div class="meta-txt">${esc(it.time || '')}${route ? ' • Tuyến: ' + esc(route) : ''}</div>
-            <div class="meta-txt">${gpsM ? `GPS: ${gpsM[1]}, ${gpsM[2]}${gpsM[3] ? ` (±${gpsM[3]}m)` : ''}` : (it.gps ? 'GPS: ' + esc(it.gps) : '')}</div>
+            <div class="meta-txt">${esc(it.date || '')} ${esc(it.time || '')}${it.route ? ' • ' + esc(it.route) : ''}</div>
+            ${it.note ? `<div class="meta-txt">${esc(it.note)}</div>` : ''}
           </div>
           <div class="right-col">
-            ${evalTxt ? `<span class="chip ${cls}">${esc(evalTxt)}</span>` : ''}
-            <div style="display:flex;gap:4px;">
-              ${mapUrl ? `<a class="mini-btn" href="${esc(mapUrl)}" target="_blank">Map</a>` : ''}
-              ${it.viewUrl ? `<a class="mini-btn" href="${esc(it.viewUrl)}" target="_blank">Xem</a>` : ''}
-            </div>
+            ${whCheck ? `<span class="chip ${whCls}">${esc(whCheck)}</span>` : ''}
+            ${evalTxt ? `<span class="chip ${evalCls}">${esc(evalTxt)}</span>` : ''}
+            ${it.viewUrl ? `<a class="mini-btn" href="${esc(it.viewUrl)}" target="_blank">Xem</a>` : ''}
           </div>
         </div>`;
       }).join('') || '<div class="meta-txt" style="text-align:center;padding:18px 0;">Chưa có dữ liệu.</div>';
@@ -543,15 +679,16 @@
     function switchTab(t) {
       ['scan','list','cfg'].forEach(x => { document.getElementById('view-'+x).classList.toggle('active', x===t); document.getElementById('nav-'+x).classList.toggle('active', x===t); });
       if (t === 'scan') detectGpsWarehouse();
+      if (t === 'list') loadBookingsFromServer();
     }
-    function saveScriptUrl() { localStorage.setItem(KEY_URL, document.getElementById('scriptUrlInput').value.trim()); loadList(); }
-    function resetScriptUrl() { localStorage.removeItem(KEY_URL); document.getElementById('scriptUrlInput').value = DEFAULT_SCRIPT_URL; loadList(); }
+    function saveScriptUrl() { localStorage.setItem(KEY_URL, document.getElementById('scriptUrlInput').value.trim()); syncAll(); }
+    function resetScriptUrl() { localStorage.removeItem(KEY_URL); document.getElementById('scriptUrlInput').value = DEFAULT_SCRIPT_URL; syncAll(); }
     function setBanner(msg, type) { const el = document.getElementById('statusBanner'); el.textContent = msg; el.className = 'banner show ' + (type || 'info'); }
 
-    loadWh(); loadGpsCfg(); renderGpsUI(); loadBooking();
+    loadWh(); loadGpsCfg(); renderGpsUI(); loadBookingCache();
     document.getElementById('scriptUrlInput').value = getScriptUrl();
-    if (location.protocol === 'file:') { const b = document.getElementById('originBanner'); b.textContent = 'Đang mở file://: GPS bị chặn. Mở qua GitHub Pages (HTTPS) để lấy GPS chuẩn.'; b.className = 'banner warn show'; }
-    loadList(); detectGpsWarehouse(); autoResolve();
+    if (location.protocol === 'file:') { const b = document.getElementById('originBanner'); b.textContent = 'Đang mở file://: GPS bị chặn. Mở qua GitHub Pages (HTTPS) để dò kho chuẩn.'; b.className = 'banner warn show'; }
+    syncAll(); detectGpsWarehouse(); autoResolve();
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
