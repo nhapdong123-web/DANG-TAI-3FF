@@ -40,7 +40,7 @@
     .preview-wrap { margin-top: 10px; display: none; }
     .preview-wrap.show { display: block; }
     .preview-img { width: 100%; max-height: 250px; object-fit: contain; border-radius: 14px; background: #05080f; border: 1px solid var(--line); display: block; cursor: zoom-in; }
-    .preview-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .preview-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .plate-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
     input, textarea { width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 0.96rem; background: var(--surface-2); color: var(--ink); }
     textarea { resize: vertical; min-height: 110px; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; }
@@ -70,8 +70,9 @@
     .meta-txt { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
     .right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .mini-btn { font-size: 0.73rem; font-weight: 800; color: var(--accent); background: var(--accent-soft); border: none; border-radius: 8px; padding: 5px 8px; text-decoration: none; cursor: pointer; }
-    .grid3 { display: grid; grid-template-columns: 1fr 1fr 84px; gap: 6px; margin-top: 6px; }
-    .gps-row { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--surface-2); }
+    .wh-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wh-tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 0.82rem; font-weight: 700; }
+    .wh-tag button { border: none; background: transparent; color: var(--err); font-weight: 800; cursor: pointer; padding: 0 2px; }
     .action-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .action-row .btn { flex: 1; }
     .lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.9); display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -95,21 +96,18 @@
   </div>
 
   <div class="wrap">
-    <div class="banner warn" id="originBanner"></div>
-
     <section class="view active" id="view-scan">
       <div class="card">
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
         <button class="cam-drop" type="button" onclick="document.getElementById('cameraInput').click()">
           📷 Chụp hoặc chọn ảnh biển số
-          <span class="small">Tự nhận kho, tự chọn tuyến gần giờ nhất, đối chiếu đúng/sai kho booking</span>
+          <span class="small">Tự nhận kho booking, tự chọn tuyến gần giờ nhất, đối chiếu đúng/sai kho</span>
         </button>
 
         <div class="preview-wrap" id="previewWrap">
           <img class="preview-img" id="previewImg" alt="Ảnh biển số" onclick="openLightbox(this.src)" />
           <div class="preview-actions">
             <button class="btn btn-outline" type="button" onclick="rotatePreview()">Xoay 90°</button>
-            <button class="btn btn-soft" type="button" onclick="runOCR(uploadBase64)">Quét lại</button>
             <button class="btn btn-outline" type="button" onclick="clearPreview()">Xoá ảnh</button>
           </div>
         </div>
@@ -169,15 +167,12 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><span class="card-label">Kho vận hành &amp; dò kho ngầm (50–120m)</span></div>
+        <div class="card-head"><span class="card-label">Danh sách mã kho</span></div>
         <div class="action-row" style="margin-top:0;margin-bottom:8px;">
           <input type="text" id="newWhInput" placeholder="Thêm mã kho (VD: 3FF, 3FQ, 3FP, ABA)" />
           <button class="btn btn-soft" type="button" onclick="addWarehouse()">+ Thêm</button>
         </div>
-        <div id="gpsList" style="display:grid;gap:8px;"></div>
-        <div class="action-row">
-          <button class="btn btn-soft" type="button" onclick="saveGpsConfig()">Lưu cấu hình kho</button>
-        </div>
+        <div class="wh-tags" id="whList"></div>
       </div>
 
       <div class="card">
@@ -214,14 +209,12 @@
     const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxH0eqAsUTdEabccgve6v2rfrd5bADOhOYPeOab_vTVkXrKiAgQffpFtWkm5k0Bh-rU/exec';
     const KEY_URL = 'dang_tai_apps_script_url_v2';
     const KEY_WH = 'dang_tai_warehouses_v1';
-    const KEY_GPS = 'dang_tai_gps_config_v1';
     const KEY_BK = 'dang_tai_booking_list_v1';
 
     let warehouses = [...DEFAULT_WH];
     let bookingRows = [];
     let allItems = [];
     let uploadBase64 = '';
-    let gpsWarehouse = DEFAULT_WH[0];
     let lastSubmit = { plate: '', at: 0 };
     let currentResolved = {
       warehouse: DEFAULT_WH[0],
@@ -276,77 +269,24 @@
     }
 
     function loadWh() { try { const r = JSON.parse(localStorage.getItem(KEY_WH) || 'null'); if (Array.isArray(r) && r.length) warehouses = r; } catch (e) {} }
+    function renderWhList() {
+      document.getElementById('whList').innerHTML = warehouses.map(w =>
+        `<span class="wh-tag">${esc(w)}${warehouses.length > 1 ? `<button type="button" onclick="removeWarehouse('${esc(w)}')">×</button>` : ''}</span>`
+      ).join('');
+    }
     function addWarehouse() {
       const code = document.getElementById('newWhInput').value.trim().toUpperCase();
       if (!code || warehouses.includes(code)) return;
-      warehouses.push(code); localStorage.setItem(KEY_WH, JSON.stringify(warehouses));
-      document.getElementById('newWhInput').value = ''; renderGpsUI();
+      warehouses.push(code);
+      localStorage.setItem(KEY_WH, JSON.stringify(warehouses));
+      document.getElementById('newWhInput').value = '';
+      renderWhList();
     }
     function removeWarehouse(code) {
       if (warehouses.length <= 1) return;
       warehouses = warehouses.filter(w => w !== code);
-      localStorage.setItem(KEY_WH, JSON.stringify(warehouses)); renderGpsUI();
-    }
-    function loadGpsCfg() { try { return JSON.parse(localStorage.getItem(KEY_GPS) || '{}'); } catch (e) { return {}; } }
-    function renderGpsUI() {
-      const cfg = loadGpsCfg();
-      document.getElementById('gpsList').innerHTML = warehouses.map(w => {
-        const c = cfg[w] || { lat: '', lng: '', radiusM: 80 };
-        return `<div class="gps-row">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="color:var(--accent);">${esc(w)}</strong>
-            <div style="display:flex;gap:6px;">
-              <button class="mini-btn" type="button" onclick="grabGpsFor('${esc(w)}')">Lấy GPS</button>
-              <button class="mini-btn" type="button" onclick="removeWarehouse('${esc(w)}')">Xoá</button>
-            </div>
-          </div>
-          <div class="grid3">
-            <input type="number" step="any" id="lat-${esc(w)}" placeholder="Lat" value="${esc(c.lat)}" />
-            <input type="number" step="any" id="lng-${esc(w)}" placeholder="Lng" value="${esc(c.lng)}" />
-            <input type="number" min="50" max="200" id="rad-${esc(w)}" value="${esc(c.radiusM || 80)}" />
-          </div>
-        </div>`;
-      }).join('');
-    }
-    function saveGpsConfig() {
-      const cfg = loadGpsCfg();
-      warehouses.forEach(w => {
-        cfg[w] = {
-          lat: document.getElementById(`lat-${w}`).value.trim(),
-          lng: document.getElementById(`lng-${w}`).value.trim(),
-          radiusM: Math.min(200, Math.max(50, Number(document.getElementById(`rad-${w}`).value) || 80))
-        };
-      });
-      localStorage.setItem(KEY_GPS, JSON.stringify(cfg));
-      setBanner('Đã lưu cấu hình kho.', 'ok');
-    }
-    function grabGpsFor(wh) {
-      if (!('geolocation' in navigator) || location.protocol === 'file:') return setBanner('Cần HTTPS để lấy GPS chuẩn.', 'warn');
-      navigator.geolocation.getCurrentPosition(pos => {
-        document.getElementById(`lat-${wh}`).value = pos.coords.latitude.toFixed(6);
-        document.getElementById(`lng-${wh}`).value = pos.coords.longitude.toFixed(6);
-        saveGpsConfig();
-      }, err => setBanner('Lỗi GPS: ' + err.message, 'err'), { enableHighAccuracy: true, maximumAge: 0 });
-    }
-    function distM(a, b, c, d) {
-      const R = 6371000, r = x => x * Math.PI / 180;
-      const x = Math.sin(r(c-a)/2)**2 + Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;
-      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
-    }
-    function detectGpsWarehouse() {
-      if (!('geolocation' in navigator) || location.protocol === 'file:') return;
-      navigator.geolocation.getCurrentPosition(pos => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        const cfg = loadGpsCfg();
-        let best = null;
-        warehouses.forEach(w => {
-          const c = cfg[w]; if (!c || c.lat === '' || c.lng === '') return;
-          const rad = Math.min(200, Math.max(50, Number(c.radiusM) || 80));
-          const d = distM(latitude, longitude, Number(c.lat), Number(c.lng));
-          if (d <= rad && accuracy <= Math.max(35, rad) && (!best || d < best.d)) best = { wh: w, d };
-        });
-        if (best) { gpsWarehouse = best.wh; autoResolve(); }
-      }, () => {}, { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 });
+      localStorage.setItem(KEY_WH, JSON.stringify(warehouses));
+      renderWhList();
     }
 
     function parseBooking(text) {
@@ -479,7 +419,7 @@
       const key = normPlate(document.getElementById('plateInput').value);
       const tripEl = document.getElementById('tripList');
       const evalChip = document.getElementById('evalChip');
-      const fallbackWh = gpsWarehouse || warehouses[0];
+      const fallbackWh = warehouses[0];
       if (!key) {
         currentResolved = { warehouse: fallbackWh, bookingWarehouse: '', whCheck: 'Chưa đối chiếu', whCheckCls: 'warn', route: '', evalStatus: 'Chưa có booking', evalCls: 'warn' };
         document.getElementById('autoWhText').textContent = fallbackWh;
@@ -522,20 +462,19 @@
       const matches = presetMatches || bookingRows.filter(r => r.key === key);
       const t = matches[idx]; if (!t) return;
       const st = evalTime(t.time, t.date, new Date());
-      const wh = gpsWarehouse || t.warehouse || warehouses[0];
       const bkWh = (t.warehouse || '').toUpperCase();
+      const wh = bkWh || warehouses[0];
       currentResolved = { warehouse: wh, bookingWarehouse: bkWh, whCheck: '', whCheckCls: 'warn', route: t.route || '', evalStatus: st.label, evalCls: st.cls };
       document.getElementById('autoWhText').textContent = wh;
       document.getElementById('autoRouteText').textContent = currentResolved.route || '—';
       const evalChip = document.getElementById('evalChip');
       evalChip.className = `chip ${st.cls}`; evalChip.textContent = st.label;
-      applyWhCheckChip(wh, bkWh, true);
+      applyWhCheckChip(wh, bkWh, Boolean(bkWh));
       document.querySelectorAll('.trip-item').forEach((el, i) => el.classList.toggle('active', i === idx));
     }
 
     document.getElementById('cameraInput').addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
-      detectGpsWarehouse();
       const compressed = await compress(f, 1000, 0.72);
       showPreview(compressed);
       await runOCR(compressed);
@@ -628,7 +567,7 @@
         if (fromIso && iso && iso < fromIso) return false;
         if (toIso && iso && iso > toIso) return false;
         if (!q) return true;
-        return [it.date, it.time, it.plate, it.warehouse, it.route, it.evalStatus, it.whCheck, it.note].join(' ').toLowerCase().includes(q);
+        return [it.date, it.time, it.plate, it.warehouse, it.route, it.evalStatus, it.whCheck].join(' ').toLowerCase().includes(q);
       });
     }
 
@@ -665,7 +604,6 @@
           <div class="info">
             <div><span class="plate-txt">${esc(it.plate)}</span> <span class="chip info">${esc(it.warehouse || '')}</span></div>
             <div class="meta-txt">${esc(it.date || '')} ${esc(it.time || '')}${it.route ? ' • ' + esc(it.route) : ''}</div>
-            ${it.note ? `<div class="meta-txt">${esc(it.note)}</div>` : ''}
           </div>
           <div class="right-col">
             ${whCheck ? `<span class="chip ${whCls}">${esc(whCheck)}</span>` : ''}
@@ -678,17 +616,15 @@
 
     function switchTab(t) {
       ['scan','list','cfg'].forEach(x => { document.getElementById('view-'+x).classList.toggle('active', x===t); document.getElementById('nav-'+x).classList.toggle('active', x===t); });
-      if (t === 'scan') detectGpsWarehouse();
       if (t === 'list') loadBookingsFromServer();
     }
     function saveScriptUrl() { localStorage.setItem(KEY_URL, document.getElementById('scriptUrlInput').value.trim()); syncAll(); }
     function resetScriptUrl() { localStorage.removeItem(KEY_URL); document.getElementById('scriptUrlInput').value = DEFAULT_SCRIPT_URL; syncAll(); }
     function setBanner(msg, type) { const el = document.getElementById('statusBanner'); el.textContent = msg; el.className = 'banner show ' + (type || 'info'); }
 
-    loadWh(); loadGpsCfg(); renderGpsUI(); loadBookingCache();
+    loadWh(); renderWhList(); loadBookingCache();
     document.getElementById('scriptUrlInput').value = getScriptUrl();
-    if (location.protocol === 'file:') { const b = document.getElementById('originBanner'); b.textContent = 'Đang mở file://: GPS bị chặn. Mở qua GitHub Pages (HTTPS) để dò kho chuẩn.'; b.className = 'banner warn show'; }
-    syncAll(); detectGpsWarehouse(); autoResolve();
+    syncAll(); autoResolve();
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
